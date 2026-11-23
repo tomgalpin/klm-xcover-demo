@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "project",
-    "slug": "project",
+    "name": "KLM \u00d7 XCover Demo",
+    "slug": "klm-xcover-demo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "project",
+    "scheme": "klmxcoverdemo",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# secrets: XCover credentials live in .env.local (never commit)
+.env
