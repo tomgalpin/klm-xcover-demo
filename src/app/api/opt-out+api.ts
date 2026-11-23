@@ -1,0 +1,11 @@
+import { optOut } from '@/lib/xcover/service';
+
+// POST { offerId } → { exchange }. Records that the traveller declined protection.
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (typeof body?.offerId !== 'string') {
+    return Response.json({ error: 'offerId is required' }, { status: 400 });
+  }
+  const exchange = await optOut(body.offerId);
+  return Response.json({ exchange });
+}
