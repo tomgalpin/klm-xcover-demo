@@ -1,28 +1,175 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-// M0 placeholder: proves the client can reach the server-side API routes.
-// Replaced by the mock KLM checkout in M3.
-export default function Index() {
-  const [health, setHealth] = useState<string>('checking…');
+import { CheckoutHeader } from '@/components/checkout/header';
+import { MarketSwitcher } from '@/components/checkout/market-switcher';
+import { PriceSummary } from '@/components/checkout/price-summary';
+import {
+  contentFor,
+  ProtectionOffer,
+  type OfferState,
+  type Selection,
+} from '@/components/checkout/protection-offer';
+import { TripSummary } from '@/components/checkout/trip-summary';
+import { Button } from '@/components/ui';
+import { colors, maxContentWidth, spacing } from '@/constants/theme';
+import { confirmProtection, declineProtection, fetchOffer } from '@/lib/api';
+import { MARKETS, SAMPLE_ITINERARY, type MarketId } from '@/lib/booking/itinerary';
+import { checkoutStore, type CheckoutResult } from '@/lib/checkout-store';
+import { formatMoney } from '@/lib/format';
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Stand-in for an Adyen authorisation; returns a pspReference-style id. */
+async function simulateAdyenPayment(): Promise<string> {
+  await delay(700);
+  return `PSP${Math.random().toString(36).slice(2, 12).toUpperCase()}`;
+}
+
+export default function CheckoutScreen() {
+  const [marketId, setMarketId] = useState<MarketId>('NL');
+  const [offerState, setOfferState] = useState<OfferState>({ status: 'loading' });
+  const [selection, setSelection] = useState<Selection>(null);
+  const [mode, setMode] = useState<'live' | 'mock' | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [showRequired, setShowRequired] = useState(false);
+  // One idempotency key per offer: a double-tap or retry of "Pay" can't create a second policy.
+  const idempotencyKey = useRef(randomUUID());
+
+  const market = MARKETS[marketId];
+
+  function changeMarket(next: MarketId) {
+    if (next === marketId) return;
+    // A new market means a new offer: reset the choice and the idempotency key.
+    setMarketId(next);
+    setOfferState({ status: 'loading' });
+    setSelection(null);
+    setShowRequired(false);
+    idempotencyKey.current = randomUUID();
+  }
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((json) => setHealth(JSON.stringify(json, null, 2)))
-      .catch((err) => setHealth(`error: ${String(err)}`));
-  }, []);
+    let cancelled = false;
+    fetchOffer(marketId)
+      .then((exchange) => {
+        if (cancelled) return;
+        checkoutStore.logExchange(exchange);
+        setMode(exchange.source);
+        const offer = exchange.ok ? exchange.response?.body : undefined;
+        setOfferState(offer?.products?.length ? { status: 'ready', offer } : { status: 'unavailable' });
+      })
+      .catch(() => {
+        if (!cancelled) setOfferState({ status: 'unavailable' });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [marketId]);
+
+  const offer = offerState.status === 'ready' ? offerState.offer : null;
+  const productIndex = offer ? offer.products.findIndex((p) => p.id === selection) : -1;
+  const selectedProduct = offer && productIndex >= 0 ? offer.products[productIndex] : null;
+  const protectionLine =
+    offer && selectedProduct
+      ? {
+          title: contentFor(offer, selectedProduct, productIndex)?.title ?? 'Travel protection',
+          amount: selectedProduct.details.finance.price.total_amount,
+        }
+      : null;
+  const total = market.fareTotal + (protectionLine?.amount ?? 0);
+
+  async function pay() {
+    if (offer && selection === null) {
+      setShowRequired(true);
+      return;
+    }
+    setPaying(true);
+    try {
+      const paymentReference = await simulateAdyenPayment();
+      let protection: CheckoutResult['protection'] = { status: 'unavailable' };
+
+      if (offer && selectedProduct && protectionLine) {
+        // Confirm only after payment succeeds.
+        const exchange = await confirmProtection({
+          marketId,
+          offerId: offer.id,
+          quoteIds: [selectedProduct.id],
+          idempotencyKey: idempotencyKey.current,
+          paymentReference,
+          totalPrice: protectionLine.amount,
+        }).catch((err: unknown) => {
+          protection = { status: 'failed', productTitle: protectionLine.title, price: protectionLine.amount, reason: String(err) };
+          return null;
+        });
+        if (exchange) {
+          checkoutStore.logExchange(exchange);
+          const booking = exchange.response?.body;
+          protection =
+            exchange.ok && booking?.id
+              ? { status: 'confirmed', productTitle: protectionLine.title, price: protectionLine.amount, booking }
+              : {
+                  status: 'failed',
+                  productTitle: protectionLine.title,
+                  price: protectionLine.amount,
+                  reason: exchange.error ?? 'Unknown error',
+                };
+        }
+      } else if (offer && selection === 'declined') {
+        // Recording the decline is best-effort; it never affects the flight booking.
+        const exchange = await declineProtection(offer.id).catch(() => null);
+        if (exchange) checkoutStore.logExchange(exchange);
+        protection = { status: 'declined' };
+      }
+
+      checkoutStore.setResult({ marketId, paymentReference, fareTotal: market.fareTotal, protection });
+      router.push('/confirmation');
+    } finally {
+      setPaying(false);
+    }
+  }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>KLM × XCover Demo</Text>
-      <Text style={styles.mono}>{health}</Text>
+    <View style={styles.screen}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: colors.brandDark }}>
+        <CheckoutHeader mode={mode} />
+      </SafeAreaView>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.column}>
+          <MarketSwitcher value={marketId} onChange={changeMarket} />
+          <TripSummary itinerary={SAMPLE_ITINERARY} market={market} />
+          <ProtectionOffer
+            state={offerState}
+            market={market}
+            selection={selection}
+            onSelect={(next) => {
+              setSelection(next);
+              setShowRequired(false);
+            }}
+            showRequired={showRequired}
+          />
+          <PriceSummary market={market} fareTotal={market.fareTotal} protection={protectionLine} />
+          <Button
+            label={paying ? 'Processing payment…' : `Pay ${formatMoney(total, market)}`}
+            onPress={pay}
+            disabled={paying || offerState.status === 'loading'}
+          />
+          <Text style={styles.footnote}>
+            Prototype for a Cover Genius case study. Payments are simulated (Adyen); insurance calls go to the XCover
+            API{mode === 'mock' ? ' (currently mock mode: no sandbox credentials configured)' : ''}.
+          </Text>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  title: { fontSize: 20, fontWeight: '600', marginBottom: 16 },
-  mono: { fontFamily: 'monospace' },
+  screen: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, paddingBottom: 48 },
+  column: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: spacing.lg },
+  footnote: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
 });

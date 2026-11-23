@@ -1,0 +1,155 @@
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Card } from '@/components/ui';
+import { colors, radius, spacing } from '@/constants/theme';
+import type { Market } from '@/lib/booking/itinerary';
+import { contentList, formatMoney } from '@/lib/format';
+import type { OfferProduct, OfferResponse, ProductContent } from '@/lib/xcover/types';
+
+export type OfferState =
+  | { status: 'loading' }
+  | { status: 'ready'; offer: OfferResponse }
+  | { status: 'unavailable' };
+
+/** `null` = no choice yet, `'declined'` = opted out, otherwise the selected quote id. */
+export type Selection = string | 'declined' | null;
+
+/** Content is matched to a product by id, then product config id, then position. */
+export function contentFor(offer: OfferResponse, product: OfferProduct, index: number): ProductContent | undefined {
+  const items = offer.content?.products ?? [];
+  return (
+    items.find((c) => c.id === product.id) ??
+    items.find((c) => c.id && c.id === product.product_config_id) ??
+    items[index]
+  );
+}
+
+export function productPrice(product: OfferProduct, market: Market): string {
+  const { price } = product.details.finance;
+  return price.total_amount_formatted ?? formatMoney(price.total_amount, market);
+}
+
+function Radio({ selected }: { selected: boolean }) {
+  return <View style={[styles.radio, selected && styles.radioSelected]}>{selected && <View style={styles.radioDot} />}</View>;
+}
+
+export function ProtectionOffer({
+  state,
+  market,
+  selection,
+  onSelect,
+  showRequired,
+}: {
+  state: OfferState;
+  market: Market;
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  showRequired: boolean;
+}) {
+  if (state.status === 'unavailable') return null; // never block checkout on insurance
+
+  if (state.status === 'loading') {
+    return (
+      <Card title="Protect your trip">
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.brand} />
+          <Text style={styles.muted}>Finding cover for your trip…</Text>
+        </View>
+      </Card>
+    );
+  }
+
+  const { offer } = state;
+  const content = offer.content;
+
+  return (
+    <Card title={content?.title ?? 'Protect your trip'}>
+      {content?.heading ? <Text style={styles.heading}>{content.heading}</Text> : null}
+      {content?.description ? <Text style={styles.muted}>{content.description}</Text> : null}
+
+      {offer.products.map((product, index) => {
+        const productContent = contentFor(offer, product, index);
+        const selected = selection === product.id;
+        const benefits = contentList(productContent?.benefits);
+        const exclusions = contentList(productContent?.exclusions);
+        return (
+          <Pressable
+            key={product.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => onSelect(product.id)}
+            style={[styles.option, selected && styles.optionSelected]}>
+            <View style={styles.optionHeader}>
+              <Radio selected={selected} />
+              <Text style={styles.optionTitle}>{productContent?.title ?? `Option ${index + 1}`}</Text>
+              <Text style={styles.price}>{productPrice(product, market)}</Text>
+            </View>
+            {productContent?.description ? <Text style={styles.muted}>{productContent.description}</Text> : null}
+            {benefits.map((benefit) => (
+              <Text key={benefit} style={styles.benefit}>
+                ✓ {benefit}
+              </Text>
+            ))}
+            {exclusions.length > 0 ? (
+              <Text style={styles.exclusions}>Not covered: {exclusions.join(' · ')}</Text>
+            ) : null}
+            {product.details.pds_url ? (
+              <Text style={styles.link} onPress={() => Linking.openURL(product.details.pds_url!)}>
+                Policy wording (PDS)
+              </Text>
+            ) : null}
+          </Pressable>
+        );
+      })}
+
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selection === 'declined' }}
+        onPress={() => onSelect('declined')}
+        style={[styles.option, selection === 'declined' && styles.optionSelected]}>
+        <View style={styles.optionHeader}>
+          <Radio selected={selection === 'declined'} />
+          <Text style={styles.optionTitle}>{content?.negative_cta ?? 'No thanks'}</Text>
+        </View>
+      </Pressable>
+
+      {showRequired && selection === null ? (
+        <Text style={styles.required}>Please choose whether to add protection before paying.</Text>
+      ) : null}
+      {content?.disclaimer ? <Text style={styles.disclaimer}>{content.disclaimer}</Text> : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
+  heading: { fontSize: 15, fontWeight: '600', color: colors.text },
+  muted: { fontSize: 14, color: colors.textMuted },
+  option: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  optionSelected: { borderColor: colors.brand, backgroundColor: colors.selectedBg },
+  optionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  optionTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+  price: { fontSize: 15, fontWeight: '700', color: colors.brandDark },
+  benefit: { fontSize: 14, color: colors.text, paddingLeft: 28 },
+  exclusions: { fontSize: 12, color: colors.textMuted, paddingLeft: 28 },
+  link: { fontSize: 13, color: colors.brand, textDecorationLine: 'underline', paddingLeft: 28 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: { borderColor: colors.brand },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
+  required: { fontSize: 13, color: colors.danger, fontWeight: '600' },
+  disclaimer: { fontSize: 11, color: colors.textMuted },
+});

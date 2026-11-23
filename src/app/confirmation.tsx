@@ -1,0 +1,124 @@
+import { router } from 'expo-router';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { CheckoutHeader } from '@/components/checkout/header';
+import { Button, Card } from '@/components/ui';
+import { colors, maxContentWidth, spacing } from '@/constants/theme';
+import { MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
+import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
+import { formatMoney } from '@/lib/format';
+
+function startOver() {
+  checkoutStore.reset();
+  router.replace('/');
+}
+
+function ProtectionResult({ result }: { result: CheckoutResult }) {
+  const market = MARKETS[result.marketId];
+  const { protection } = result;
+
+  switch (protection.status) {
+    case 'confirmed': {
+      const { booking } = protection;
+      return (
+        <Card title="✓ Your trip is protected" style={styles.success}>
+          <Text style={styles.body}>{protection.productTitle}</Text>
+          <Row label="Policy reference" value={booking.id} />
+          <Row label="Status" value={booking.status} />
+          <Row label="Premium" value={booking.total_price_formatted ?? formatMoney(protection.price, market)} />
+          <Text style={styles.muted}>
+            XCover sends the policy documents to {SAMPLE_ITINERARY.travellers[0].email}.
+          </Text>
+          {booking.pds_url ? (
+            <Text style={styles.link} onPress={() => Linking.openURL(booking.pds_url!)}>
+              Policy wording (PDS)
+            </Text>
+          ) : null}
+          {booking.coi?.url ? (
+            <Text style={styles.link} onPress={() => Linking.openURL(booking.coi!.url!)}>
+              Certificate of insurance
+            </Text>
+          ) : null}
+        </Card>
+      );
+    }
+    case 'failed':
+      return (
+        <Card title="Protection could not be added" style={styles.warning}>
+          <Text style={styles.body}>
+            Your flights are booked. We couldn&apos;t add {protection.productTitle}, so you have not been charged for it
+            (the insurance part of the payment is voided).
+          </Text>
+          <Text style={styles.muted}>Reason: {protection.reason}</Text>
+        </Card>
+      );
+    case 'declined':
+      return (
+        <Card title="Travel protection">
+          <Text style={styles.body}>You chose to travel without protection.</Text>
+        </Card>
+      );
+    case 'unavailable':
+      return null;
+  }
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
+export default function ConfirmationScreen() {
+  const { result, exchanges } = useCheckoutState();
+  const market = result ? MARKETS[result.marketId] : null;
+  const insurancePaid = result?.protection.status === 'confirmed' ? result.protection.price : 0;
+
+  return (
+    <View style={styles.screen}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: colors.brandDark }}>
+        <CheckoutHeader mode={exchanges[0]?.source ?? null} />
+      </SafeAreaView>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.column}>
+          {result && market ? (
+            <>
+              <Card title="Booking confirmed">
+                <Row label="Booking reference" value={SAMPLE_ITINERARY.bookingReference} />
+                <Row
+                  label="Flights"
+                  value={`${SAMPLE_ITINERARY.outbound.flightNumber} / ${SAMPLE_ITINERARY.inbound.flightNumber}`}
+                />
+                <Row label="Payment reference (Adyen)" value={result.paymentReference} />
+                <Row label="Total paid" value={formatMoney(result.fareTotal + insurancePaid, market)} />
+              </Card>
+              <ProtectionResult result={result} />
+            </>
+          ) : (
+            <Card title="No booking yet">
+              <Text style={styles.body}>Start a booking to see the confirmation.</Text>
+            </Card>
+          )}
+          <Button label="Start a new booking" onPress={startOver} variant="secondary" />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, paddingBottom: 48 },
+  column: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: spacing.lg },
+  success: { borderColor: colors.success, backgroundColor: colors.successBg },
+  warning: { borderColor: colors.warning, backgroundColor: colors.warningBg },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  value: { fontSize: 14, fontWeight: '700', color: colors.text },
+  body: { fontSize: 15, color: colors.text },
+  muted: { fontSize: 14, color: colors.textMuted },
+  link: { fontSize: 14, color: colors.brand, textDecorationLine: 'underline' },
+});
