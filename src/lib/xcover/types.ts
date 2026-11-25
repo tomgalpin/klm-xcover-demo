@@ -7,6 +7,7 @@ export type XCoverConfig = {
   secret: string;
   partnerCode: string;
   baseUrl: string;
+  schema?: string; // offer schema id from the CSE (e.g. "travel-cse-interview")
 };
 
 export type Customer = {
@@ -46,6 +47,7 @@ export type OfferProduct = {
 
 export type ProductContent = {
   id?: string;
+  product_config_id?: string;
   title: string;
   description?: string;
   benefits?: Record<string, string> | string[];
@@ -67,6 +69,11 @@ export type OfferResponse = {
     disclaimer?: string;
     positive_cta?: string;
     negative_cta?: string;
+    /** Shown when the traveller declines; may contain an {order_total} placeholder. */
+    negative_cta_warning?: string;
+    required_message?: string;
+    credibility_message?: string;
+    price_unit?: string;
     products?: ProductContent[];
   };
   errors?: Record<string, unknown>;

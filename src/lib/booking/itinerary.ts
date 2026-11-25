@@ -64,6 +64,20 @@ export type Itinerary = {
   travellers: Traveller[];
 };
 
+/** A PNR-style reference (6 chars, no ambiguous I/O/0/1). Stands in for the PSS creating a booking. */
+export function newBookingReference(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+export function isBookingReference(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Z0-9]{6}$/.test(value);
+}
+
+export function itineraryFor(bookingReference: string): Itinerary {
+  return { ...SAMPLE_ITINERARY, bookingReference };
+}
+
 const AMS = { code: 'AMS', city: 'Amsterdam', country: 'NL' };
 const JFK = { code: 'JFK', city: 'New York', country: 'US' };
 

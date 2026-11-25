@@ -18,12 +18,13 @@ async function post<T>(path: string, body: unknown): Promise<ApiExchange<T>> {
   return json.exchange as ApiExchange<T>;
 }
 
-export function fetchOffer(marketId: MarketId) {
-  return post<OfferResponse>('/api/offer', { marketId });
+export function fetchOffer(marketId: MarketId, bookingReference: string) {
+  return post<OfferResponse>('/api/offer', { marketId, bookingReference });
 }
 
 export function confirmProtection(input: {
   marketId: MarketId;
+  bookingReference: string;
   offerId: string;
   quoteIds: string[];
   idempotencyKey: string;

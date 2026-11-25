@@ -1,7 +1,7 @@
 // Checkout-facing XCover operations. Chooses the live API when credentials are
 // configured, otherwise labelled mock mode. Used by the server API routes.
 
-import { MARKETS, SAMPLE_ITINERARY, type Itinerary, type MarketId } from '../booking/itinerary.ts';
+import { itineraryFor, MARKETS, SAMPLE_ITINERARY, type Itinerary, type MarketId } from '../booking/itinerary.ts';
 import { confirmOffer, createOffer, optOutOffer } from './client.ts';
 import { readConfig } from './config.ts';
 import { mockConfirmOffer, mockCreateOffer, mockOptOut } from './mock.ts';
@@ -10,10 +10,11 @@ import type { ConfirmOfferRequest, XCoverConfig } from './types.ts';
 
 export type ConfirmInput = {
   marketId: MarketId;
+  bookingReference: string; // PNR; XCover allows one policy per partner_transaction_id
   offerId: string;
   quoteIds: string[];
   idempotencyKey: string;
-  paymentReference: string; // Adyen pspReference from the (simulated) payment
+  paymentReference: string; // Adyen pspReference from the (simulated) payment; kept on KLM's side
   /** Total insurance price shown to the traveller; only used to build mock responses. */
   totalPrice: number;
 };
@@ -23,13 +24,13 @@ export function getOffer(
   itinerary: Itinerary = SAMPLE_ITINERARY,
   config: XCoverConfig | null = readConfig(),
 ) {
-  const body = buildCreateOfferRequest(itinerary, MARKETS[marketId]);
+  const body = buildCreateOfferRequest(itinerary, MARKETS[marketId], config?.schema);
   return config ? createOffer(config, body) : mockCreateOffer(body);
 }
 
 export function buildConfirmRequest(
   input: ConfirmInput,
-  itinerary: Itinerary = SAMPLE_ITINERARY,
+  itinerary: Itinerary = itineraryFor(input.bookingReference),
 ): ConfirmOfferRequest {
   const market = MARKETS[input.marketId];
   const [lead] = itinerary.travellers;
@@ -46,8 +47,10 @@ export function buildConfirmRequest(
       email: lead.email ?? '',
       country: market.country,
     },
+    // The PNR links the policy to the PSS booking (needed later to sync cancellations/changes).
     partner_transaction_id: itinerary.bookingReference,
-    payment_details: { provider: 'adyen', transaction_id: input.paymentReference },
+    // No payment_details: in the single-payment model KLM collects payment (Adyen) as merchant
+    // of record, and confirm only records the sale. XCover rejects "adyen" as a provider value.
   };
 }
 

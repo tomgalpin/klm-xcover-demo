@@ -9,6 +9,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   const secret = env.XCOVER_API_SECRET;
   const partnerCode = env.XCOVER_PARTNER_CODE;
   const baseUrl = env.XCOVER_BASE_URL || 'https://api.xcover.com/x';
+  const schema = env.XCOVER_SCHEMA || undefined;
   if (!apiKey || !secret || !partnerCode) return null;
-  return { apiKey, secret, partnerCode, baseUrl };
+  return { apiKey, secret, partnerCode, baseUrl, ...(schema ? { schema } : {}) };
 }

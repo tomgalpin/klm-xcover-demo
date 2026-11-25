@@ -12,8 +12,15 @@ test('create-offer request carries the market currency, language and country', (
   const gb = buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS.GB);
   assert.deepEqual([nl.customer.currency, nl.customer.language, nl.customer.country], ['EUR', 'nl', 'NL']);
   assert.deepEqual([gb.customer.currency, gb.customer.language, gb.customer.country], ['GBP', 'en', 'GB']);
-  assert.equal(nl.context.number_of_travellers, 2);
-  assert.equal(nl.context.trip_cost, MARKETS.NL.fareTotal);
+  const context = nl.context as {
+    trip: { total_cost: number; start_date: string; end_date: string };
+    booking: { reservation_number: string };
+    travellers: { adults: number };
+  };
+  assert.equal(context.travellers.adults, 2);
+  assert.equal(context.trip.total_cost, MARKETS.NL.fareTotal);
+  assert.equal(context.booking.reservation_number, SAMPLE_ITINERARY.bookingReference);
+  assert.ok(context.trip.start_date && context.trip.end_date);
   assert.equal(nl.partner?.transaction_id, SAMPLE_ITINERARY.bookingReference);
 });
 
@@ -45,9 +52,10 @@ test('mock mode returns offers priced in each market currency, clearly labelled 
   }
 });
 
-test('confirm request insures every traveller and passes the Adyen payment reference', () => {
+test('confirm request insures every traveller and links the policy to the PNR', () => {
   const body = buildConfirmRequest({
     marketId: 'GB',
+    bookingReference: 'ABC234',
     offerId: 'offer-1',
     quoteIds: ['q1', 'q2'],
     idempotencyKey: '00000000-0000-4000-8000-000000000000',
@@ -60,13 +68,15 @@ test('confirm request insures every traveller and passes the Adyen payment refer
   );
   assert.equal(body.quotes[0].insured?.length, SAMPLE_ITINERARY.travellers.length);
   assert.equal(body.policyholder.country, 'GB');
-  assert.deepEqual(body.payment_details, { provider: 'adyen', transaction_id: 'PSP123' });
+  assert.equal(body.partner_transaction_id, 'ABC234');
+  assert.equal(body.payment_details, undefined); // XCover rejects provider "adyen"; KLM is merchant of record
 });
 
 test('mock confirm returns a booking id in XCover format; mock opt-out returns 204', async () => {
   const confirmed = await confirm(
     {
       marketId: 'NL',
+      bookingReference: 'ABC234',
       offerId: 'offer-1',
       quoteIds: ['q1'],
       idempotencyKey: '00000000-0000-4000-8000-000000000000',

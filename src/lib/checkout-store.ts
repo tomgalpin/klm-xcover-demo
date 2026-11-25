@@ -3,11 +3,12 @@
 
 import { useSyncExternalStore } from 'react';
 
-import type { MarketId } from './booking/itinerary';
+import { newBookingReference, type MarketId } from './booking/itinerary';
 import type { ApiExchange, BookingResponse } from './xcover/types';
 
 export type CheckoutResult = {
   marketId: MarketId;
+  bookingReference: string;
   paymentReference: string;
   fareTotal: number;
   protection:
@@ -17,9 +18,18 @@ export type CheckoutResult = {
     | { status: 'unavailable' };
 };
 
-type State = { exchanges: ApiExchange[]; result: CheckoutResult | null };
+type State = {
+  /**
+   * PNR for the current booking; a new booking (new PNR) starts after each checkout.
+   * Null until the client creates one: generating it during server rendering would make
+   * the server and client HTML differ (hydration mismatch).
+   */
+  bookingReference: string | null;
+  exchanges: ApiExchange[];
+  result: CheckoutResult | null;
+};
 
-let state: State = { exchanges: [], result: null };
+let state: State = { bookingReference: null, exchanges: [], result: null };
 const listeners = new Set<() => void>();
 
 function setState(next: Partial<State>) {
@@ -34,8 +44,9 @@ export const checkoutStore = {
   setResult(result: CheckoutResult) {
     setState({ result });
   },
+  /** Starts a new booking with a fresh PNR (XCover allows one policy per PNR). */
   reset() {
-    setState({ result: null });
+    setState({ result: null, bookingReference: newBookingReference() });
   },
 };
 

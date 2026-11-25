@@ -88,7 +88,7 @@ export default function ConfirmationScreen() {
           {result && market ? (
             <>
               <Card title="Booking confirmed">
-                <Row label="Booking reference" value={SAMPLE_ITINERARY.bookingReference} />
+                <Row label="Booking reference" value={result.bookingReference} />
                 <Row
                   label="Flights"
                   value={`${SAMPLE_ITINERARY.outbound.flightNumber} / ${SAMPLE_ITINERARY.inbound.flightNumber}`}

@@ -1,4 +1,4 @@
-import { isMarketId } from '@/lib/booking/itinerary';
+import { isBookingReference, isMarketId } from '@/lib/booking/itinerary';
 import { confirm } from '@/lib/xcover/service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const valid =
     isMarketId(body?.marketId) &&
+    isBookingReference(body?.bookingReference) &&
     typeof body?.offerId === 'string' &&
     Array.isArray(body?.quoteIds) &&
     body.quoteIds.length > 0 &&
@@ -20,12 +21,13 @@ export async function POST(request: Request) {
     typeof body?.totalPrice === 'number';
   if (!valid) {
     return Response.json(
-      { error: 'Expected marketId, offerId, quoteIds[], idempotencyKey (UUID), paymentReference, totalPrice' },
+      { error: 'Expected marketId, bookingReference, offerId, quoteIds[], idempotencyKey (UUID), paymentReference, totalPrice' },
       { status: 400 },
     );
   }
   const exchange = await confirm({
     marketId: body.marketId,
+    bookingReference: body.bookingReference,
     offerId: body.offerId,
     quoteIds: body.quoteIds,
     idempotencyKey: body.idempotencyKey,

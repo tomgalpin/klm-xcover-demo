@@ -3,8 +3,9 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { Card } from '@/components/ui';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { Market } from '@/lib/booking/itinerary';
-import { contentList, formatMoney } from '@/lib/format';
-import type { OfferProduct, OfferResponse, ProductContent } from '@/lib/xcover/types';
+import { contentList, stripHtml } from '@/lib/format';
+import { contentFor, productPrice } from '@/lib/xcover/offer';
+import type { OfferResponse } from '@/lib/xcover/types';
 
 export type OfferState =
   | { status: 'loading' }
@@ -14,20 +15,7 @@ export type OfferState =
 /** `null` = no choice yet, `'declined'` = opted out, otherwise the selected quote id. */
 export type Selection = string | 'declined' | null;
 
-/** Content is matched to a product by id, then product config id, then position. */
-export function contentFor(offer: OfferResponse, product: OfferProduct, index: number): ProductContent | undefined {
-  const items = offer.content?.products ?? [];
-  return (
-    items.find((c) => c.id === product.id) ??
-    items.find((c) => c.id && c.id === product.product_config_id) ??
-    items[index]
-  );
-}
-
-export function productPrice(product: OfferProduct, market: Market): string {
-  const { price } = product.details.finance;
-  return price.total_amount_formatted ?? formatMoney(price.total_amount, market);
-}
+export { contentFor };
 
 function Radio({ selected }: { selected: boolean }) {
   return <View style={[styles.radio, selected && styles.radioSelected]}>{selected && <View style={styles.radioDot} />}</View>;
@@ -39,12 +27,15 @@ export function ProtectionOffer({
   selection,
   onSelect,
   showRequired,
+  orderTotal,
 }: {
   state: OfferState;
   market: Market;
   selection: Selection;
   onSelect: (selection: Selection) => void;
   showRequired: boolean;
+  /** Formatted flight total, substituted into XCover's {order_total} decline warning. */
+  orderTotal: string;
 }) {
   if (state.status === 'unavailable') return null; // never block checkout on insurance
 
@@ -65,7 +56,7 @@ export function ProtectionOffer({
   return (
     <Card title={content?.title ?? 'Protect your trip'}>
       {content?.heading ? <Text style={styles.heading}>{content.heading}</Text> : null}
-      {content?.description ? <Text style={styles.muted}>{content.description}</Text> : null}
+      {content?.credibility_message ? <Text style={styles.credibility}>★ {content.credibility_message}</Text> : null}
 
       {offer.products.map((product, index) => {
         const productContent = contentFor(offer, product, index);
@@ -84,7 +75,9 @@ export function ProtectionOffer({
               <Text style={styles.optionTitle}>{productContent?.title ?? `Option ${index + 1}`}</Text>
               <Text style={styles.price}>{productPrice(product, market)}</Text>
             </View>
-            {productContent?.description ? <Text style={styles.muted}>{productContent.description}</Text> : null}
+            {productContent?.description ? (
+              <Text style={styles.muted}>{stripHtml(productContent.description)}</Text>
+            ) : null}
             {benefits.map((benefit) => (
               <Text key={benefit} style={styles.benefit}>
                 ✓ {benefit}
@@ -113,10 +106,15 @@ export function ProtectionOffer({
         </View>
       </Pressable>
 
-      {showRequired && selection === null ? (
-        <Text style={styles.required}>Please choose whether to add protection before paying.</Text>
+      {selection === 'declined' && content?.negative_cta_warning ? (
+        <Text style={styles.warning}>{stripHtml(content.negative_cta_warning).replace('{order_total}', orderTotal)}</Text>
       ) : null}
-      {content?.disclaimer ? <Text style={styles.disclaimer}>{content.disclaimer}</Text> : null}
+      {showRequired && selection === null ? (
+        <Text style={styles.required}>
+          {content?.required_message ?? 'Please choose whether to add protection before paying.'}
+        </Text>
+      ) : null}
+      {content?.disclaimer ? <Text style={styles.disclaimer}>{stripHtml(content.disclaimer)}</Text> : null}
     </Card>
   );
 }
@@ -151,5 +149,7 @@ const styles = StyleSheet.create({
   radioSelected: { borderColor: colors.brand },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
   required: { fontSize: 13, color: colors.danger, fontWeight: '600' },
+  warning: { fontSize: 13, color: colors.warning, fontWeight: '600' },
+  credibility: { fontSize: 13, color: colors.success, fontWeight: '600' },
   disclaimer: { fontSize: 11, color: colors.textMuted },
 });

@@ -15,8 +15,18 @@ export function localTime(iso: string): string {
   return iso.slice(11, 16);
 }
 
-/** XCover content lists come as { benefit_1: "…" } objects or arrays; normalise to string[]. */
+/** XCover content strings can contain rich-text HTML (<p data-block-key=…>); render as plain text. */
+export function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** XCover content lists come as { benefit_1: "…" } objects or arrays; normalise to plain strings. */
 export function contentList(value: Record<string, string> | string[] | undefined): string[] {
   if (!value) return [];
-  return Array.isArray(value) ? value : Object.values(value);
+  return (Array.isArray(value) ? value : Object.values(value)).map(stripHtml).filter(Boolean);
 }

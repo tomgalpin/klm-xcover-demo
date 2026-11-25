@@ -17,8 +17,8 @@ import { TripSummary } from '@/components/checkout/trip-summary';
 import { Button } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { confirmProtection, declineProtection, fetchOffer } from '@/lib/api';
-import { MARKETS, SAMPLE_ITINERARY, type MarketId } from '@/lib/booking/itinerary';
-import { checkoutStore, type CheckoutResult } from '@/lib/checkout-store';
+import { itineraryFor, MARKETS, type MarketId } from '@/lib/booking/itinerary';
+import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
 import { formatMoney } from '@/lib/format';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -30,6 +30,27 @@ async function simulateAdyenPayment(): Promise<string> {
 }
 
 export default function CheckoutScreen() {
+  const { bookingReference } = useCheckoutState();
+
+  // Create the booking (PNR) on the client only, standing in for the PSS.
+  useEffect(() => {
+    if (!bookingReference) checkoutStore.reset();
+  }, [bookingReference]);
+
+  if (!bookingReference) {
+    return (
+      <View style={styles.screen}>
+        <SafeAreaView edges={['top']} style={{ backgroundColor: colors.brandDark }}>
+          <CheckoutHeader mode={null} />
+        </SafeAreaView>
+      </View>
+    );
+  }
+  // Keyed by PNR: a new booking remounts the checkout with fresh state.
+  return <Checkout key={bookingReference} bookingReference={bookingReference} />;
+}
+
+function Checkout({ bookingReference }: { bookingReference: string }) {
   const [marketId, setMarketId] = useState<MarketId>('NL');
   const [offerState, setOfferState] = useState<OfferState>({ status: 'loading' });
   const [selection, setSelection] = useState<Selection>(null);
@@ -40,6 +61,7 @@ export default function CheckoutScreen() {
   const idempotencyKey = useRef(randomUUID());
 
   const market = MARKETS[marketId];
+  const itinerary = itineraryFor(bookingReference);
 
   function changeMarket(next: MarketId) {
     if (next === marketId) return;
@@ -53,7 +75,7 @@ export default function CheckoutScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchOffer(marketId)
+    fetchOffer(marketId, bookingReference)
       .then((exchange) => {
         if (cancelled) return;
         checkoutStore.logExchange(exchange);
@@ -68,7 +90,7 @@ export default function CheckoutScreen() {
     return () => {
       cancelled = true;
     };
-  }, [marketId]);
+  }, [marketId, bookingReference]);
 
   const offer = offerState.status === 'ready' ? offerState.offer : null;
   const productIndex = offer ? offer.products.findIndex((p) => p.id === selection) : -1;
@@ -96,6 +118,7 @@ export default function CheckoutScreen() {
         // Confirm only after payment succeeds.
         const exchange = await confirmProtection({
           marketId,
+          bookingReference,
           offerId: offer.id,
           quoteIds: [selectedProduct.id],
           idempotencyKey: idempotencyKey.current,
@@ -125,7 +148,7 @@ export default function CheckoutScreen() {
         protection = { status: 'declined' };
       }
 
-      checkoutStore.setResult({ marketId, paymentReference, fareTotal: market.fareTotal, protection });
+      checkoutStore.setResult({ marketId, bookingReference, paymentReference, fareTotal: market.fareTotal, protection });
       router.push('/confirmation');
     } finally {
       setPaying(false);
@@ -140,7 +163,7 @@ export default function CheckoutScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
           <MarketSwitcher value={marketId} onChange={changeMarket} />
-          <TripSummary itinerary={SAMPLE_ITINERARY} market={market} />
+          <TripSummary itinerary={itinerary} market={market} />
           <ProtectionOffer
             state={offerState}
             market={market}
@@ -150,6 +173,7 @@ export default function CheckoutScreen() {
               setShowRequired(false);
             }}
             showRequired={showRequired}
+            orderTotal={formatMoney(market.fareTotal, market)}
           />
           <PriceSummary market={market} fareTotal={market.fareTotal} protection={protectionLine} />
           <Button
