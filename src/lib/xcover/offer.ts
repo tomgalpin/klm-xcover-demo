@@ -15,8 +15,12 @@ export function contentFor(offer: OfferResponse, product: OfferProduct, index: n
   );
 }
 
+/**
+ * Formats from the numeric amount in the market's locale, not XCover's `*_formatted`
+ * strings (which are en-style, e.g. "€162.22"), so every price on the page matches.
+ * Cover Genius's Elements SDK does the same.
+ */
 export function productPrice(product: OfferProduct, market: Market): string {
-  const { price } = product.details.finance;
-  return price.total_amount_formatted ?? formatMoney(price.total_amount, market);
+  return formatMoney(product.details.finance.price.total_amount, market);
 }
 

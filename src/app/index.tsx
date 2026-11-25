@@ -210,6 +210,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             }}
             showRequired={showRequired}
             orderTotal={formatMoney(market.fareTotal, market)}
+            travellerCount={itinerary.travellers.length}
           />
           <PriceSummary market={market} fareTotal={market.fareTotal} protection={protectionLine} />
           <Button

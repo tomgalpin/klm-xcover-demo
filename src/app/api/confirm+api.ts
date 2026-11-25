@@ -1,8 +1,7 @@
 import { isBookingReference, isMarketId } from '@/lib/booking/itinerary';
 import { confirm } from '@/lib/xcover/service';
+import { isUuid } from '@/lib/validation';
 import { isFault } from '@/lib/xcover/simulate';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // POST { marketId, offerId, quoteIds, idempotencyKey, paymentReference, totalPrice } → { exchange }
 // Called only after payment succeeds. The client generates the idempotency key once per
@@ -12,17 +11,16 @@ export async function POST(request: Request) {
   const valid =
     isMarketId(body?.marketId) &&
     isBookingReference(body?.bookingReference) &&
-    typeof body?.offerId === 'string' &&
+    isUuid(body?.offerId) &&
     Array.isArray(body?.quoteIds) &&
     body.quoteIds.length > 0 &&
-    body.quoteIds.every((id: unknown) => typeof id === 'string') &&
-    typeof body?.idempotencyKey === 'string' &&
-    UUID.test(body.idempotencyKey) &&
+    body.quoteIds.every(isUuid) &&
+    isUuid(body?.idempotencyKey) &&
     typeof body?.paymentReference === 'string' &&
     typeof body?.totalPrice === 'number';
   if (!valid) {
     return Response.json(
-      { error: 'Expected marketId, bookingReference, offerId, quoteIds[], idempotencyKey (UUID), paymentReference, totalPrice' },
+      { error: 'Expected marketId, bookingReference, offerId (UUID), quoteIds[] (UUIDs), idempotencyKey (UUID), paymentReference, totalPrice' },
       { status: 400 },
     );
   }

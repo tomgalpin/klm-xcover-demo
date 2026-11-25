@@ -26,8 +26,9 @@ function formatMoney(amount: number, currency: string): string {
   );
 }
 
-function randomId(prefix: string): string {
-  return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+// Real XCover ids are UUIDs, and the API routes only accept UUIDs.
+function randomId(): string {
+  return crypto.randomUUID();
 }
 
 function bookingId(): string {
@@ -66,7 +67,7 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
   const prices = PRICES[currency] ?? PRICES.EUR;
   const context = body.context as { trip_start_date?: string; trip_end_date?: string };
   const product = (key: 'comprehensive' | 'cancellation') => ({
-    id: randomId(`quote-${key}`),
+    id: randomId(),
     product_config_id: `mock-${key}`,
     type: 'xcover-product',
     details: {
@@ -82,7 +83,7 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
   const cancellation = product('cancellation');
 
   const offer: OfferResponse = {
-    id: randomId('offer'),
+    id: randomId(),
     currency,
     products: [comprehensive, cancellation],
     content: {

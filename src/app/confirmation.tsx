@@ -27,7 +27,7 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
           <Text style={styles.body}>{protection.productTitle}</Text>
           <Row label="Policy reference" value={booking.id} />
           <Row label="Status" value={booking.status} />
-          <Row label="Premium" value={booking.total_price_formatted ?? formatMoney(protection.price, market)} />
+          <Row label="Premium" value={formatMoney(booking.total_price ?? protection.price, market)} />
           <Text style={styles.muted}>
             XCover sends the policy documents to {SAMPLE_ITINERARY.travellers[0].email}.
           </Text>

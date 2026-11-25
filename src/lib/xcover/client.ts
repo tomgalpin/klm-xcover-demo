@@ -130,7 +130,7 @@ export function createOffer(config: XCoverConfig, body: CreateOfferRequest, over
   return call<OfferResponse>(config, {
     label: 'Create offer',
     method: 'POST',
-    path: `/partners/${config.partnerCode}/offers/?include_content=true&extra_fields=benefits,tax`,
+    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/?include_content=true&extra_fields=benefits,tax`,
     body,
     timeoutMs: 1500,
     ...overrides,
@@ -148,7 +148,7 @@ export function confirmOffer(
   return call<BookingResponse>(config, {
     label: 'Confirm offer',
     method: 'POST',
-    path: `/partners/${config.partnerCode}/offers/${offerId}/confirm/`,
+    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/${encodeURIComponent(offerId)}/confirm/`,
     body,
     timeoutMs: 5000,
     idempotencyKey,
@@ -163,7 +163,7 @@ export function optOutOffer(config: XCoverConfig, offerId: string, overrides: Ov
   return call<null>(config, {
     label: 'Opt out',
     method: 'POST',
-    path: `/partners/${config.partnerCode}/offers/${offerId}/opt_out/`,
+    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/${encodeURIComponent(offerId)}/opt_out/`,
     timeoutMs: 3000,
     retries: 1,
     ...overrides,

@@ -28,6 +28,7 @@ export function ProtectionOffer({
   onSelect,
   showRequired,
   orderTotal,
+  travellerCount,
 }: {
   state: OfferState;
   market: Market;
@@ -36,6 +37,7 @@ export function ProtectionOffer({
   showRequired: boolean;
   /** Formatted flight total, substituted into XCover's {order_total} decline warning. */
   orderTotal: string;
+  travellerCount: number;
 }) {
   if (state.status === 'unavailable') return null; // never block checkout on insurance
 
@@ -73,7 +75,11 @@ export function ProtectionOffer({
             <View style={styles.optionHeader}>
               <Radio selected={selected} />
               <Text style={styles.optionTitle}>{productContent?.title ?? `Option ${index + 1}`}</Text>
-              <Text style={styles.price}>{productPrice(product, market)}</Text>
+              <View style={styles.priceBox}>
+                <Text style={styles.price}>{productPrice(product, market)}</Text>
+                {/* The amount is the total for everyone (XCover's content says "per traveller"). */}
+                <Text style={styles.priceUnit}>total · {travellerCount} travellers</Text>
+              </View>
             </View>
             {productContent?.description ? (
               <Text style={styles.muted}>{stripHtml(productContent.description)}</Text>
@@ -87,7 +93,12 @@ export function ProtectionOffer({
               <Text style={styles.exclusions}>Not covered: {exclusions.join(' · ')}</Text>
             ) : null}
             {product.details.pds_url ? (
-              <Text style={styles.link} onPress={() => Linking.openURL(product.details.pds_url!)}>
+              <Text
+                style={styles.link}
+                onPress={(event) => {
+                  event.stopPropagation(); // don't also select the product (web click bubbling)
+                  Linking.openURL(product.details.pds_url!);
+                }}>
                 Policy wording (PDS)
               </Text>
             ) : null}
@@ -133,7 +144,9 @@ const styles = StyleSheet.create({
   optionSelected: { borderColor: colors.brand, backgroundColor: colors.selectedBg },
   optionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   optionTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+  priceBox: { alignItems: 'flex-end' },
   price: { fontSize: 15, fontWeight: '700', color: colors.brandDark },
+  priceUnit: { fontSize: 11, color: colors.textMuted },
   benefit: { fontSize: 14, color: colors.text, paddingLeft: 28 },
   exclusions: { fontSize: 12, color: colors.textMuted, paddingLeft: 28 },
   link: { fontSize: 13, color: colors.brand, textDecorationLine: 'underline', paddingLeft: 28 },

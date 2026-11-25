@@ -13,7 +13,6 @@ export function buildCreateOfferRequest(
   market: Market,
   schema?: string,
 ): CreateOfferRequest {
-  const lead = itinerary.travellers[0];
   const segments = [itinerary.outbound, itinerary.inbound];
   return {
     ...(schema ? { schema } : {}),
@@ -21,7 +20,8 @@ export function buildCreateOfferRequest(
       currency: market.currency,
       language: market.language,
       country: market.country,
-      email: lead.email,
+      // No personal data here: names, birth dates and email are sent only at confirm,
+      // after the traveller has opted in (data minimisation).
     },
     context: {
       trip: {

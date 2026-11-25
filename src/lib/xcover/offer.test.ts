@@ -17,8 +17,9 @@ function fixture(market: 'NL' | 'GB'): OfferResponse {
 test('live offers are priced in each market currency', () => {
   assert.equal(fixture('NL').currency, 'EUR');
   assert.equal(fixture('GB').currency, 'GBP');
-  assert.match(productPrice(fixture('NL').products[0], MARKETS.NL), /^€/);
-  assert.match(productPrice(fixture('GB').products[0], MARKETS.GB), /^£/);
+  // Formatted in the market locale, consistent with the rest of the checkout.
+  assert.equal(productPrice(fixture('NL').products[0], MARKETS.NL), '€\u00a0162,22');
+  assert.equal(productPrice(fixture('GB').products[0], MARKETS.GB), '£165.41');
 });
 
 test('each live product has matching content (by id, falling back to product_config_id)', () => {

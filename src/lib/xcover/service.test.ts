@@ -22,6 +22,12 @@ test('create-offer request carries the market currency, language and country', (
   assert.equal(context.booking.reservation_number, SAMPLE_ITINERARY.bookingReference);
   assert.ok(context.trip.start_date && context.trip.end_date);
   assert.equal(nl.partner?.transaction_id, SAMPLE_ITINERARY.bookingReference);
+  // Data minimisation: no personal data before the traveller opts in.
+  const serialized = JSON.stringify(nl);
+  for (const t of SAMPLE_ITINERARY.travellers) {
+    assert.doesNotMatch(serialized, new RegExp(t.firstName));
+    if (t.email) assert.doesNotMatch(serialized, new RegExp(t.email));
+  }
 });
 
 test('readConfig returns null (mock mode) unless key, secret and partner code are all set', () => {
