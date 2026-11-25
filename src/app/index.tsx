@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
+import { DemoControls } from '@/components/checkout/demo-controls';
 import { MarketSwitcher } from '@/components/checkout/market-switcher';
 import { PriceSummary } from '@/components/checkout/price-summary';
 import {
@@ -21,6 +22,8 @@ import { confirmProtection, declineProtection, fetchOffer } from '@/lib/api';
 import { itineraryFor, MARKETS, type MarketId } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
 import { formatMoney } from '@/lib/format';
+import type { Fault } from '@/lib/xcover/simulate';
+import type { ApiExchange } from '@/lib/xcover/types';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -59,40 +62,67 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   const [mode, setMode] = useState<'live' | 'mock' | null>(null);
   const [paying, setPaying] = useState(false);
   const [showRequired, setShowRequired] = useState(false);
+  const [fault, setFault] = useState<Fault | null>(null);
+  const [offerNote, setOfferNote] = useState<string | null>(null);
+  // Synchronous guard: `paying` state only disables the button after a re-render,
+  // so a fast double-tap could otherwise start two payments.
+  const payingRef = useRef(false);
   // One idempotency key per offer: a double-tap or retry of "Pay" can't create a second policy.
   const idempotencyKey = useRef(randomUUID());
 
   const market = MARKETS[marketId];
   const itinerary = itineraryFor(bookingReference);
 
-  function changeMarket(next: MarketId) {
-    if (next === marketId) return;
-    // A new market means a new offer: reset the choice and the idempotency key.
-    setMarketId(next);
+  // A new market or fault means a new offer: reset the choice and the idempotency key.
+  function resetOffer() {
     setOfferState({ status: 'loading' });
     setSelection(null);
     setShowRequired(false);
+    setOfferNote(null);
     idempotencyKey.current = randomUUID();
+  }
+
+  function changeMarket(next: MarketId) {
+    if (next === marketId) return;
+    setMarketId(next);
+    resetOffer();
+  }
+
+  function changeFault(next: Fault | null) {
+    if (next === fault) return;
+    setFault(next);
+    // Only offer faults need a fresh offer; "confirm fails" applies at payment.
+    if (next?.startsWith('offer') || fault?.startsWith('offer')) resetOffer();
   }
 
   useEffect(() => {
     let cancelled = false;
-    fetchOffer(marketId, bookingReference)
+    const offerFault = fault === 'offer-timeout' || fault === 'offer-down' ? fault : undefined;
+    fetchOffer(marketId, bookingReference, offerFault)
       .then((exchange) => {
         if (cancelled) return;
         checkoutStore.logExchange(exchange);
         setMode(exchange.source);
         const offer = exchange.ok ? exchange.response?.body : undefined;
-        setOfferState(offer?.products?.length ? { status: 'ready', offer } : { status: 'unavailable' });
+        if (offer?.products?.length) {
+          setOfferState({ status: 'ready', offer });
+          setOfferNote(`Offer shown · XCover answered in ${exchange.latencyMs} ms.`);
+        } else {
+          // Never block checkout on insurance: hide the offer and carry on.
+          setOfferState({ status: 'unavailable' });
+          setOfferNote(`Offer hidden (${describeFailure(exchange)}). The traveller can still pay for their flights.`);
+        }
       })
       .catch(() => {
-        if (!cancelled) setOfferState({ status: 'unavailable' });
+        if (cancelled) return;
+        setOfferState({ status: 'unavailable' });
+        setOfferNote('Offer hidden (our server did not respond). The traveller can still pay for their flights.');
       });
 
     return () => {
       cancelled = true;
     };
-  }, [marketId, bookingReference]);
+  }, [marketId, bookingReference, fault]);
 
   const offer = offerState.status === 'ready' ? offerState.offer : null;
   const productIndex = offer ? offer.products.findIndex((p) => p.id === selection) : -1;
@@ -107,10 +137,12 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   const total = market.fareTotal + (protectionLine?.amount ?? 0);
 
   async function pay() {
+    if (payingRef.current) return;
     if (offer && selection === null) {
       setShowRequired(true);
       return;
     }
+    payingRef.current = true;
     setPaying(true);
     try {
       const paymentReference = await simulateAdyenPayment();
@@ -126,6 +158,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
           idempotencyKey: idempotencyKey.current,
           paymentReference,
           totalPrice: protectionLine.amount,
+          simulate: fault === 'confirm-down' ? fault : undefined,
         }).catch((err: unknown) => {
           protection = { status: 'failed', productTitle: protectionLine.title, price: protectionLine.amount, reason: String(err) };
           return null;
@@ -153,6 +186,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
       checkoutStore.setResult({ marketId, bookingReference, paymentReference, fareTotal: market.fareTotal, protection });
       router.push('/confirmation');
     } finally {
+      payingRef.current = false;
       setPaying(false);
     }
   }
@@ -164,7 +198,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
       </SafeAreaView>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
-          <MarketSwitcher value={marketId} onChange={changeMarket} />
+          <MarketSwitcher value={marketId} onChange={changeMarket} disabled={paying} />
           <TripSummary itinerary={itinerary} market={market} />
           <ProtectionOffer
             state={offerState}
@@ -187,11 +221,18 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             Prototype for a Cover Genius case study. Payments are simulated (Adyen); insurance calls go to the XCover
             API{mode === 'mock' ? ' (currently mock mode: no sandbox credentials configured)' : ''}.
           </Text>
+          <DemoControls value={fault} onChange={changeFault} disabled={paying} offerNote={offerNote} />
           <ApiInspector exchanges={exchanges} />
         </View>
       </ScrollView>
     </View>
   );
+}
+
+function describeFailure(exchange: ApiExchange): string {
+  if (!exchange.response) return exchange.error ?? 'no response';
+  if (exchange.ok) return 'no products for this trip';
+  return `XCover returned HTTP ${exchange.response.status}`;
 }
 
 const styles = StyleSheet.create({

@@ -1,6 +1,7 @@
 // Client-side calls to our own server API routes (never to XCover directly).
 
 import type { MarketId } from './booking/itinerary';
+import type { Fault } from './xcover/simulate';
 import type { ApiExchange, BookingResponse, OfferResponse } from './xcover/types';
 
 // Relative URLs resolve against the dev server / hosted origin. Native (M6) may need
@@ -18,8 +19,8 @@ async function post<T>(path: string, body: unknown): Promise<ApiExchange<T>> {
   return json.exchange as ApiExchange<T>;
 }
 
-export function fetchOffer(marketId: MarketId, bookingReference: string) {
-  return post<OfferResponse>('/api/offer', { marketId, bookingReference });
+export function fetchOffer(marketId: MarketId, bookingReference: string, simulate?: Fault) {
+  return post<OfferResponse>('/api/offer', { marketId, bookingReference, simulate });
 }
 
 export function confirmProtection(input: {
@@ -30,6 +31,7 @@ export function confirmProtection(input: {
   idempotencyKey: string;
   paymentReference: string;
   totalPrice: number;
+  simulate?: Fault;
 }) {
   return post<BookingResponse>('/api/confirm', input);
 }

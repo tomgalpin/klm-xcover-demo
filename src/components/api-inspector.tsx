@@ -62,7 +62,12 @@ function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initi
           </Text>
         </View>
         <Text style={styles.latency}>{exchange.latencyMs} ms</Text>
-        <Badge label={exchange.source === 'live' ? 'LIVE' : 'MOCK'} tone={exchange.source === 'live' ? 'live' : 'mock'} />
+        {exchange.simulated ? (
+          // A simulated fault never reaches XCover, so it must not be labelled LIVE.
+          <Badge label="SIMULATED" tone="mock" />
+        ) : (
+          <Badge label={exchange.source === 'live' ? 'LIVE' : 'MOCK'} tone={exchange.source === 'live' ? 'live' : 'mock'} />
+        )}
       </Pressable>
 
       {open ? (
@@ -72,6 +77,12 @@ function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initi
             {exchange.attempts === 1 ? '' : 's'}
             {exchange.error ? ` · ${exchange.error}` : ''}
           </Text>
+          {exchange.simulated ? (
+            <Text style={styles.simulated}>
+              Demo fault injected ({exchange.simulated}): the request ran through the real client, but no response came
+              from XCover.
+            </Text>
+          ) : null}
           <Text selectable style={styles.url}>
             {exchange.request.method} {exchange.request.url}
           </Text>
@@ -140,6 +151,7 @@ const styles = StyleSheet.create({
   details: { padding: spacing.sm, paddingTop: 0, gap: spacing.sm },
   meta: { color: '#8FA6B6', fontSize: 12 },
   url: { color: '#BFE7F7', fontFamily: mono, fontSize: 12 },
+  simulated: { color: '#FFC870', fontSize: 12 },
   block: { gap: 4 },
   blockLabel: { color: '#8FA6B6', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   code: { maxHeight: 280, backgroundColor: '#0B151C', borderRadius: radius.sm, padding: spacing.sm },

@@ -122,5 +122,7 @@ export type ApiExchange<T = unknown> = {
   latencyMs: number;
   attempts: number;
   source: 'live' | 'mock';
+  /** Set when a demo fault was injected (see simulate.ts); never set in normal operation. */
+  simulated?: string;
   timestamp: string;
 };

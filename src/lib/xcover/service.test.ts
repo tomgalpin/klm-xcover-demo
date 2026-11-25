@@ -92,3 +92,38 @@ test('mock confirm returns a booking id in XCover format; mock opt-out returns 2
   assert.equal(declined.response?.status, 204);
   assert.equal(declined.source, 'mock');
 });
+
+const confirmInput = {
+  marketId: 'NL' as const,
+  bookingReference: 'ABC234',
+  offerId: 'offer-1',
+  quoteIds: ['q1'],
+  idempotencyKey: '00000000-0000-4000-8000-000000000000',
+  paymentReference: 'PSP123',
+  totalPrice: 64.9,
+};
+
+test('simulated offer timeout runs the real client timeout and is labelled', async () => {
+  const exchange = await getOffer('NL', SAMPLE_ITINERARY, null, 'offer-timeout');
+  assert.equal(exchange.ok, false);
+  assert.equal(exchange.response, null);
+  assert.match(exchange.error ?? '', /Timed out after 1500ms/);
+  assert.ok(exchange.latencyMs >= 1400);
+  assert.equal(exchange.simulated, 'offer-timeout');
+  assert.equal(exchange.source, 'mock');
+});
+
+test('simulated offer outage returns 503 without retrying', async () => {
+  const exchange = await getOffer('GB', SAMPLE_ITINERARY, null, 'offer-down');
+  assert.equal(exchange.ok, false);
+  assert.equal(exchange.response?.status, 503);
+  assert.equal(exchange.attempts, 1);
+});
+
+test('simulated confirm outage is retried with back-off before failing', async () => {
+  const exchange = await confirm(confirmInput, null, 'confirm-down');
+  assert.equal(exchange.ok, false);
+  assert.equal(exchange.response?.status, 503);
+  assert.equal(exchange.attempts, 3);
+  assert.equal(exchange.simulated, 'confirm-down');
+});

@@ -5,7 +5,15 @@ import { MARKETS, type MarketId } from '@/lib/booking/itinerary';
 
 // Stands in for KLM.com's country/language selector, so the demo can show one
 // integration serving multiple EMEA markets with local currency.
-export function MarketSwitcher({ value, onChange }: { value: MarketId; onChange: (id: MarketId) => void }) {
+export function MarketSwitcher({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: MarketId;
+  onChange: (id: MarketId) => void;
+  disabled?: boolean;
+}) {
   return (
     <View style={styles.row}>
       <Text style={styles.label}>Booking from</Text>
@@ -16,9 +24,10 @@ export function MarketSwitcher({ value, onChange }: { value: MarketId; onChange:
             <Pressable
               key={market.id}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled }}
+              disabled={disabled}
               onPress={() => onChange(market.id)}
-              style={[styles.option, selected && styles.optionSelected]}>
+              style={[styles.option, selected && styles.optionSelected, disabled && { opacity: 0.5 }]}>
               <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
                 {market.flag} {market.label} · {market.currency}
               </Text>

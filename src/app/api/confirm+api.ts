@@ -1,5 +1,6 @@
 import { isBookingReference, isMarketId } from '@/lib/booking/itinerary';
 import { confirm } from '@/lib/xcover/service';
+import { isFault } from '@/lib/xcover/simulate';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  const fault = isFault(body.simulate) ? body.simulate : undefined;
   const exchange = await confirm({
     marketId: body.marketId,
     bookingReference: body.bookingReference,
@@ -33,6 +35,6 @@ export async function POST(request: Request) {
     idempotencyKey: body.idempotencyKey,
     paymentReference: body.paymentReference,
     totalPrice: body.totalPrice,
-  });
+  }, undefined, fault);
   return Response.json({ exchange });
 }

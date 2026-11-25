@@ -48,10 +48,10 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
       return (
         <Card title="Protection could not be added" style={styles.warning}>
           <Text style={styles.body}>
-            Your flights are booked. We couldn&apos;t add {protection.productTitle}, so you have not been charged for it
-            (the insurance part of the payment is voided).
+            Your flights are booked. We couldn&apos;t add {protection.productTitle} right now, so you have not been
+            charged for it.
           </Text>
-          <Text style={styles.muted}>Reason: {protection.reason}</Text>
+          <Text style={styles.muted}>Technical details are in the API inspector below.</Text>
         </Card>
       );
     case 'declined':
