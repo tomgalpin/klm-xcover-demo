@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
 import { Button, Card } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
@@ -104,6 +105,7 @@ export default function ConfirmationScreen() {
             </Card>
           )}
           <Button label="Start a new booking" onPress={startOver} variant="secondary" />
+          <ApiInspector exchanges={exchanges} />
         </View>
       </ScrollView>
     </View>

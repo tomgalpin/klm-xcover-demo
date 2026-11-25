@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
 import { MarketSwitcher } from '@/components/checkout/market-switcher';
 import { PriceSummary } from '@/components/checkout/price-summary';
@@ -51,6 +52,7 @@ export default function CheckoutScreen() {
 }
 
 function Checkout({ bookingReference }: { bookingReference: string }) {
+  const { exchanges } = useCheckoutState();
   const [marketId, setMarketId] = useState<MarketId>('NL');
   const [offerState, setOfferState] = useState<OfferState>({ status: 'loading' });
   const [selection, setSelection] = useState<Selection>(null);
@@ -185,6 +187,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             Prototype for a Cover Genius case study. Payments are simulated (Adyen); insurance calls go to the XCover
             API{mode === 'mock' ? ' (currently mock mode: no sandbox credentials configured)' : ''}.
           </Text>
+          <ApiInspector exchanges={exchanges} />
         </View>
       </ScrollView>
     </View>
