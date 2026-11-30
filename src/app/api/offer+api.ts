@@ -2,12 +2,13 @@ import { isBookingReference, isMarketId, itineraryFor } from '@/lib/booking/itin
 import { getOffer } from '@/lib/xcover/service';
 import { isFault } from '@/lib/xcover/simulate';
 
-// POST { marketId: "NL" | "GB", bookingReference, simulate? } → { exchange }
-// `simulate` (demo only) injects a timeout/outage under the real client.
-// The itinerary is held server-side (standing in for the PSS); the client only sends the market
-// and the PNR, never prices or passengers.
-// Always 200 when the input is valid: whether XCover answered is reported in `exchange.ok`,
-// so an insurance failure never looks like a checkout failure.
+/**
+ * `POST /api/offer` with `{ marketId, bookingReference, simulate? }` returns `{ exchange }`.
+ *
+ * Gets an insurance offer for the booking. The itinerary stays on the server (standing in
+ * for the PSS), so the client can't change prices or passengers. Answers 200 even if XCover
+ * fails (see `exchange.ok`), so insurance never looks like a checkout failure; 400 on bad input.
+ */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!isMarketId(body?.marketId) || !isBookingReference(body?.bookingReference)) {

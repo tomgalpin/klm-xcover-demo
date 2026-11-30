@@ -1,6 +1,8 @@
-// XCover Offers API client. Server-side only: it needs the API secret.
-// Every call returns an ApiExchange (redacted request + response + latency) so the
-// UI can show exactly what was sent, without exposing credentials.
+/**
+ * XCover Offers API client. Server-side only: it needs the API secret.
+ * Calls never throw: each returns an {@link ApiExchange} (redacted request, response,
+ * latency) that the API inspector can show safely.
+ */
 
 import { authHeaders } from './sign.ts';
 import type {
@@ -127,7 +129,10 @@ async function call<T>(config: XCoverConfig, options: CallOptions): Promise<ApiE
 
 type Overrides = Pick<CallOptions, 'fetchFn' | 'sleep'> & { timeoutMs?: number };
 
-/** Creates an offer. Short timeout: if XCover is slow, checkout continues without insurance. */
+/**
+ * Creates an offer for the trip.
+ * 1.5s timeout and no retries: if XCover is slow, checkout continues without insurance.
+ */
 export function createOffer(config: XCoverConfig, body: CreateOfferRequest, overrides: Overrides = {}) {
   return call<OfferResponse>(config, {
     label: 'Create offer',
@@ -139,7 +144,11 @@ export function createOffer(config: XCoverConfig, body: CreateOfferRequest, over
   });
 }
 
-/** Confirms the selected quotes after payment. Idempotent: a 409 replays the original result. */
+/**
+ * Confirms the chosen quotes after payment, creating the policy.
+ * Safe to retry with the same `idempotencyKey`: a 409 replays the original result.
+ * Retries 423, 429 and gateway errors twice with back-off.
+ */
 export function confirmOffer(
   config: XCoverConfig,
   offerId: string,

@@ -1,11 +1,14 @@
-// Minimal shared state across screens: the API exchange log (for the inspector)
-// and the result of the last checkout (for the confirmation screen).
+/**
+ * Small shared state across screens: the current PNR, the API call log (for the inspector)
+ * and the last checkout result (for the confirmation screen).
+ */
 
 import { useSyncExternalStore } from 'react';
 
 import { newBookingReference, type MarketId } from './booking/itinerary';
 import type { ApiExchange, BookingResponse } from './xcover/types';
 
+/** The outcome of a checkout, shown on the confirmation screen. */
 export type CheckoutResult = {
   marketId: MarketId;
   bookingReference: string;
@@ -37,6 +40,7 @@ function setState(next: Partial<State>) {
   listeners.forEach((listener) => listener());
 }
 
+/** Actions that update the shared checkout state. */
 export const checkoutStore = {
   logExchange(exchange: ApiExchange) {
     setState({ exchanges: [exchange, ...state.exchanges] });
@@ -54,6 +58,7 @@ export const checkoutStore = {
   },
 };
 
+/** React hook: the current checkout state; re-renders when it changes. */
 export function useCheckoutState(): State {
   return useSyncExternalStore(
     (listener) => {

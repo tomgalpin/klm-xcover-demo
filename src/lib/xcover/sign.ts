@@ -1,10 +1,11 @@
-// XCover request signing (HTTP Signature, HMAC-SHA512).
-// Spec: https://partner-docs.covergenius.com/offers/api/authentication
-//
-// Uses Web Crypto (globalThis.crypto.subtle) rather than node:crypto so the same
-// code runs in Node, Expo API routes and edge runtimes.
+/**
+ * XCover request signing (HMAC-SHA512 over the `Date` header).
+ * The secret is never sent, so it must stay on the server.
+ *
+ * @see https://partner-docs.covergenius.com/offers/api/authentication
+ */
 
-/** RFC 7231 HTTP date with a zero-padded day, e.g. "Mon, 02 Nov 2026 09:05:07 GMT". */
+/** Formats a date for the `Date` header, e.g. `"Mon, 02 Nov 2026 09:05:07 GMT"`. */
 export function httpDate(date: Date = new Date()): string {
   return date.toUTCString();
 }
@@ -17,7 +18,10 @@ function toBase64(bytes: ArrayBuffer): string {
   return btoa(binary);
 }
 
-/** Signs `date: <date>` with the API secret and returns the URL-encoded base64 signature. */
+/**
+ * Signs `date: <date>` with the API secret.
+ * Returns base64 (not URL-safe), URL-encoded, as XCover requires.
+ */
 export async function createSignature(secret: string, date: string): Promise<string> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -31,7 +35,10 @@ export async function createSignature(secret: string, date: string): Promise<str
   return encodeURIComponent(toBase64(digest));
 }
 
-/** Builds the auth headers for one request. A fresh signature is required per request. */
+/**
+ * Builds the `X-Api-Key`, `Date` and `Authorization` headers for one request.
+ * Call it for every request, including retries: each needs a fresh signature.
+ */
 export async function authHeaders(
   apiKey: string,
   secret: string,

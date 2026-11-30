@@ -1,8 +1,8 @@
 import type { XCoverConfig } from './types.ts';
 
 /**
- * Reads XCover credentials from server-side env vars (never EXPO_PUBLIC_*).
- * Returns null when any are missing, which puts the app in labelled mock mode.
+ * Reads XCover credentials from server-side env vars (`XCOVER_*`, never `EXPO_PUBLIC_*`).
+ * Returns `null` if any are missing, which puts the app in labelled mock mode.
  */
 export function readConfig(env: Record<string, string | undefined> = process.env): XCoverConfig | null {
   const apiKey = env.XCOVER_API_KEY;

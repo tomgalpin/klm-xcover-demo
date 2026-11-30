@@ -1,11 +1,15 @@
-// Demo-only fault injection. Faults are injected at the fetch layer underneath the real
-// XCover client, so the timeout, retry and fallback code that runs is the production path.
-// Exchanges produced this way are tagged `simulated` and labelled in the UI.
+/**
+ * Demo-only fault injection for the "Demo controls".
+ * Faults replace `fetch` underneath the real XCover client, so the timeout and retry
+ * code that runs is the production path. No request reaches XCover.
+ */
 
+/** A fault the presenter can inject. */
 export type Fault = 'offer-timeout' | 'offer-down' | 'confirm-down';
 
 export const FAULTS: Fault[] = ['offer-timeout', 'offer-down', 'confirm-down'];
 
+/** True if a value from a request body is a known fault. */
 export function isFault(value: unknown): value is Fault {
   return typeof value === 'string' && (FAULTS as string[]).includes(value);
 }
@@ -25,6 +29,7 @@ const unavailableFetch = (async () =>
     headers: { 'Content-Type': 'application/json' },
   })) as typeof fetch;
 
+/** Returns a `fetch` that behaves like XCover during the given fault. */
 export function faultFetch(fault: Fault): typeof fetch {
   return fault === 'offer-timeout' ? hangingFetch : unavailableFetch;
 }

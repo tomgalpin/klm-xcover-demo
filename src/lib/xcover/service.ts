@@ -1,5 +1,7 @@
-// Checkout-facing XCover operations. Chooses the live API when credentials are
-// configured, otherwise labelled mock mode. Used by the server API routes.
+/**
+ * The XCover operations the checkout needs, used by the server API routes.
+ * Calls the live API when credentials are configured, otherwise labelled mock mode.
+ */
 
 import { itineraryFor, MARKETS, SAMPLE_ITINERARY, type Itinerary, type MarketId } from '../booking/itinerary.ts';
 import { confirmOffer, createOffer, optOutOffer } from './client.ts';
@@ -9,14 +11,19 @@ import { faultFetch, type Fault } from './simulate.ts';
 import { buildCreateOfferRequest } from './travel-context.ts';
 import type { ApiExchange, ConfirmOfferRequest, XCoverConfig } from './types.ts';
 
+/** What the checkout sends to confirm a policy. */
 export type ConfirmInput = {
   marketId: MarketId;
-  bookingReference: string; // PNR; XCover allows one policy per partner_transaction_id
+  /** The PNR. XCover allows one policy per PNR. */
+  bookingReference: string;
   offerId: string;
+  /** The quote ids the traveller chose. */
   quoteIds: string[];
+  /** One UUID per checkout attempt; makes retries safe. */
   idempotencyKey: string;
-  paymentReference: string; // Adyen pspReference from the (simulated) payment; kept on KLM's side
-  /** Total insurance price shown to the traveller; only used to build mock responses. */
+  /** Adyen pspReference from the (simulated) payment; stays on KLM's side. */
+  paymentReference: string;
+  /** Premium shown to the traveller; only used to build mock responses. */
   totalPrice: number;
 };
 
@@ -38,6 +45,7 @@ async function withFault<T>(
   return { ...exchange, source: config ? 'live' : 'mock', simulated: fault };
 }
 
+/** Gets an insurance offer for the itinerary in the market's currency and language. */
 export function getOffer(
   marketId: MarketId,
   itinerary: Itinerary = SAMPLE_ITINERARY,
@@ -51,6 +59,10 @@ export function getOffer(
   return config ? createOffer(config, body) : mockCreateOffer(body);
 }
 
+/**
+ * Builds the confirm body: every traveller is insured, the lead traveller is the policyholder,
+ * and the PNR is the `partner_transaction_id`.
+ */
 export function buildConfirmRequest(
   input: ConfirmInput,
   itinerary: Itinerary = itineraryFor(input.bookingReference),
@@ -77,6 +89,7 @@ export function buildConfirmRequest(
   };
 }
 
+/** Confirms the chosen cover after payment. */
 export function confirm(input: ConfirmInput, config: XCoverConfig | null = readConfig(), fault?: Fault) {
   const body = buildConfirmRequest(input);
   if (fault === 'confirm-down') {
@@ -89,6 +102,7 @@ export function confirm(input: ConfirmInput, config: XCoverConfig | null = readC
     : mockConfirmOffer(input.offerId, body, MARKETS[input.marketId].currency, input.totalPrice);
 }
 
+/** Tells XCover the traveller declined the offer. */
 export function optOut(offerId: string, config: XCoverConfig | null = readConfig()) {
   return config ? optOutOffer(config, offerId) : mockOptOut(offerId);
 }

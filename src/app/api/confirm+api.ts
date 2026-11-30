@@ -3,9 +3,12 @@ import { confirm } from '@/lib/xcover/service';
 import { isUuid } from '@/lib/validation';
 import { isFault } from '@/lib/xcover/simulate';
 
-// POST { marketId, offerId, quoteIds, idempotencyKey, paymentReference, totalPrice } → { exchange }
-// Called only after payment succeeds. The client generates the idempotency key once per
-// checkout attempt, so a double-tap or retry can never create a second policy.
+/**
+ * `POST /api/confirm` returns `{ exchange }`. Call only after payment succeeds.
+ *
+ * Ids must be UUIDs: the offer id goes into a URL our server signs, so anything else is
+ * rejected (400) before signing. The idempotency key means a retry can't create a second policy.
+ */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const valid =

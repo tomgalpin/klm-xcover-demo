@@ -1,7 +1,7 @@
 import { isUuid } from '@/lib/validation';
 import { optOut } from '@/lib/xcover/service';
 
-// POST { offerId } → { exchange }. Records that the traveller declined protection.
+/** `POST /api/opt-out` with `{ offerId }` (a UUID) records that the traveller declined protection. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!isUuid(body?.offerId)) {

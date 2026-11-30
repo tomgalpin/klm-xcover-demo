@@ -1,7 +1,8 @@
-// Mock mode: used ONLY when no sandbox credentials are configured.
-// Responses follow the documented Offers API shape so the UI can be built and
-// demoed offline. Every exchange is tagged `source: 'mock'` and the UI labels it,
-// so mock data is never presented as a live integration.
+/**
+ * Mock mode, used only when no sandbox credentials are configured.
+ * Responses follow the Offers API shape and are tagged `source: 'mock'`, so the UI
+ * labels them and they're never presented as live.
+ */
 
 import type {
   ApiExchange,
@@ -59,6 +60,7 @@ function exchange<T>(
   };
 }
 
+/** Returns a mock offer with two products, priced in the request's currency. */
 export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExchange<OfferResponse>> {
   const started = Date.now();
   await delay(120 + Math.random() * 80);
@@ -125,6 +127,7 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
   return exchange('Create offer', 'POST', '/offers/', body, 200, offer, Date.now() - started);
 }
 
+/** Returns a mock confirmed booking. */
 export async function mockConfirmOffer(
   offerId: string,
   body: ConfirmOfferRequest,
@@ -145,6 +148,7 @@ export async function mockConfirmOffer(
   return exchange('Confirm offer', 'POST', `/offers/${offerId}/confirm/`, body, 200, booking, Date.now() - started);
 }
 
+/** Returns a mock opt-out (204). */
 export async function mockOptOut(offerId: string): Promise<ApiExchange<null>> {
   const started = Date.now();
   await delay(80 + Math.random() * 60);

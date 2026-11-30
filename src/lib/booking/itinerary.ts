@@ -1,16 +1,24 @@
-// Sample booking data for the mock KLM checkout. Framework-free so server routes
-// and screens share one source of truth.
+/**
+ * Sample booking data for the mock KLM checkout, standing in for the PSS.
+ * Shared by the server routes and the screens.
+ */
 
 export type MarketId = 'NL' | 'GB';
 
+/** A point of sale: where the traveller books from. */
 export type Market = {
   id: MarketId;
   label: string;
-  currency: string; // ISO 4217
-  language: string; // content language requested from XCover
-  country: string; // ISO 3166-1 alpha-2, the traveller's country of residence
-  locale: string; // for number/date formatting in the UI
-  fareTotal: number; // total ticket price for all passengers, in `currency`
+  /** ISO 4217, e.g. `"EUR"`. */
+  currency: string;
+  /** Content language requested from XCover. */
+  language: string;
+  /** ISO 3166-1 alpha-2: the traveller's country of residence. */
+  country: string;
+  /** For formatting numbers and dates in the UI, e.g. `"nl-NL"`. */
+  locale: string;
+  /** Ticket price for all passengers, in `currency`. */
+  fareTotal: number;
 };
 
 export const MARKETS: Record<MarketId, Market> = {
@@ -34,6 +42,7 @@ export const MARKETS: Record<MarketId, Market> = {
   },
 };
 
+/** True if a value is a supported market (`"NL"` or `"GB"`). */
 export function isMarketId(value: unknown): value is MarketId {
   return value === 'NL' || value === 'GB';
 }
@@ -42,19 +51,22 @@ export type FlightSegment = {
   flightNumber: string;
   from: { code: string; city: string; country: string };
   to: { code: string; city: string; country: string };
-  departure: string; // local ISO date-time
+  /** Local ISO date-time with offset, e.g. `"2027-03-12T10:15:00+01:00"`. */
+  departure: string;
   arrival: string;
 };
 
 export type Traveller = {
   firstName: string;
   lastName: string;
-  birthDate: string; // YYYY-MM-DD
+  /** `YYYY-MM-DD`. */
+  birthDate: string;
   email?: string;
 };
 
 export type Itinerary = {
-  bookingReference: string; // PNR from the PSS
+  /** The PNR from the PSS. */
+  bookingReference: string;
   cabin: string;
   outbound: FlightSegment;
   inbound: FlightSegment;
@@ -67,10 +79,12 @@ export function newBookingReference(): string {
   return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
+/** True if a value looks like a PNR (6 uppercase letters or digits). */
 export function isBookingReference(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Z0-9]{6}$/.test(value);
 }
 
+/** The sample trip with the given PNR. */
 export function itineraryFor(bookingReference: string): Itinerary {
   return { ...SAMPLE_ITINERARY, bookingReference };
 }

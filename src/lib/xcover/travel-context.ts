@@ -1,13 +1,16 @@
-// Maps a KLM itinerary (as held in the PSS) to an XCover create-offer request for
-// the "travel-cse-interview" offer schema.
-//
-// The schema isn't published. These field names were found from the sandbox's own
-// validation errors (see BUILD_LOG.md, M1). Required: trip.start_date, trip.end_date,
-// booking.reservation_number. trip.total_cost drives pricing.
+/**
+ * Maps a KLM itinerary to an XCover create-offer request (schema `travel-cse-interview`).
+ * The schema isn't published; these field names come from the sandbox's validation
+ * errors (see BUILD_LOG.md).
+ */
 
 import type { Itinerary, Market } from '../booking/itinerary.ts';
 import type { CreateOfferRequest } from './types.ts';
 
+/**
+ * Builds the create-offer request for an itinerary.
+ * Contains no personal data: names and email are only sent at confirm, after opt-in.
+ */
 export function buildCreateOfferRequest(
   itinerary: Itinerary,
   market: Market,

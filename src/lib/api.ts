@@ -1,11 +1,11 @@
-// Client-side calls to our own server API routes (never to XCover directly).
+/** Client-side calls to our own API routes. The app never calls XCover directly. */
 
 import type { MarketId } from './booking/itinerary';
 import type { Fault } from './xcover/simulate';
 import type { ApiExchange, BookingResponse, OfferResponse } from './xcover/types';
 
-// Relative URLs resolve against the dev server / hosted origin. Native (M6) may need
-// an explicit origin; keeping it in one place makes that a one-line change.
+// Relative URLs resolve against the dev server, on web and native. A production native
+// build needs the hosted origin set in expo-router's `origin` config.
 const API_BASE = '';
 
 async function post<T>(path: string, body: unknown): Promise<ApiExchange<T>> {
@@ -19,10 +19,12 @@ async function post<T>(path: string, body: unknown): Promise<ApiExchange<T>> {
   return json.exchange as ApiExchange<T>;
 }
 
+/** Gets the offer for this booking; `simulate` injects a demo fault. */
 export function fetchOffer(marketId: MarketId, bookingReference: string, simulate?: Fault) {
   return post<OfferResponse>('/api/offer', { marketId, bookingReference, simulate });
 }
 
+/** Confirms the chosen cover after payment. */
 export function confirmProtection(input: {
   marketId: MarketId;
   bookingReference: string;
@@ -36,6 +38,7 @@ export function confirmProtection(input: {
   return post<BookingResponse>('/api/confirm', input);
 }
 
+/** Records that the traveller declined the offer. */
 export function declineProtection(offerId: string) {
   return post<null>('/api/opt-out', { offerId });
 }
