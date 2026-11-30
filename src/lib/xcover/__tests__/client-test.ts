@@ -178,13 +178,33 @@ describe('confirmOffer', () => {
     expect(result.error).toBe('TypeError: fetch failed');
   });
 
-  test('does not retry a timeout', async () => {
+  test('retries a timeout with the same idempotency key (XCover may have created the policy)', async () => {
+    const captured: Captured[] = [];
+    let call = 0;
+    const slowThenOk = ((url: string, init?: RequestInit) => {
+      captured.push({ url, init: init ?? {} });
+      return call++ === 0
+        ? hangingFetch(url, init)
+        : Promise.resolve(new Response(JSON.stringify({ id: 'ABCDE-FGHIJ-INS' }), { status: 409 }));
+    }) as typeof fetch;
+    const result = await confirmOffer(config, UUID_A, confirmBody, 'idem-123', {
+      fetchFn: slowThenOk,
+      timeoutMs: 30,
+      sleep: noSleep,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.attempts).toBe(2);
+    expect(captured.map((c) => headersOf(c)['x-idempotency-key'])).toEqual(['idem-123', 'idem-123']);
+  });
+
+  test('reports a timeout when every attempt times out', async () => {
     const result = await confirmOffer(config, UUID_A, confirmBody, 'idem-123', {
       fetchFn: hangingFetch,
       timeoutMs: 30,
       sleep: noSleep,
     });
-    expect(result.attempts).toBe(1);
+    expect(result.attempts).toBe(3);
+    expect(result.response).toBeNull();
     expect(result.error).toBe('Timed out after 30ms');
   });
 

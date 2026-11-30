@@ -23,9 +23,12 @@ import { itineraryFor, MARKETS, type MarketId } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
 import { formatMoney } from '@/lib/format';
 import type { Fault } from '@/lib/xcover/simulate';
-import type { ApiExchange } from '@/lib/xcover/types';
+import type { ApiExchange, OfferResponse } from '@/lib/xcover/types';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** How long to wait after a market or fault change before requesting a new offer. */
+const OFFER_DEBOUNCE_MS = 250;
 
 /** Stand-in for an Adyen authorisation; returns a pspReference-style id. */
 async function simulateAdyenPayment(): Promise<string> {
@@ -68,6 +71,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   // so a fast double-tap could otherwise start two payments.
   const payingRef = useRef(false);
   // One idempotency key per offer: a double-tap or retry of "Pay" can't create a second policy.
+  // (A paid checkout is replaced by the confirmation, so a key is never reused for a new choice.)
   const idempotencyKey = useRef(randomUUID());
 
   const market = MARKETS[marketId];
@@ -88,6 +92,11 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     resetOffer();
   }
 
+  function choose(next: Selection) {
+    setSelection(next);
+    setShowRequired(false);
+  }
+
   function changeFault(next: Fault | null) {
     if (next === fault) return;
     setFault(next);
@@ -101,29 +110,38 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchOffer(marketId, bookingReference, offerFault)
-      .then((exchange) => {
-        if (cancelled) return;
-        checkoutStore.logExchange(exchange);
-        setMode(exchange.source);
-        const offer = exchange.ok ? exchange.response?.body : undefined;
-        if (offer?.products?.length) {
-          setOfferState({ status: 'ready', offer });
-          setOfferNote(`Offer shown · XCover answered in ${exchange.latencyMs} ms.`);
-        } else {
-          // Never block checkout on insurance: hide the offer and carry on.
+    const controller = new AbortController();
+    const { currency } = MARKETS[marketId];
+    // Wait briefly so rapid market switches send one request, not a burst (sandbox: 2 req/s).
+    const timer = setTimeout(() => {
+      fetchOffer(marketId, bookingReference, offerFault, controller.signal)
+        .then((exchange) => {
+          if (cancelled) return;
+          checkoutStore.logExchange(exchange);
+          setMode(exchange.source);
+          const offer = exchange.ok ? exchange.response?.body : undefined;
+          if (offer?.products?.length && offer.currency === currency) {
+            setOfferState({ status: 'ready', offer });
+            setOfferNote(`Offer shown · XCover answered in ${exchange.latencyMs} ms.`);
+          } else {
+            // Never block checkout on insurance: hide the offer and carry on.
+            setOfferState({ status: 'unavailable' });
+            setOfferNote(
+              `Offer hidden (${describeFailure(exchange, currency)}). The traveller can still pay for their flights.`,
+            );
+          }
+        })
+        .catch(() => {
+          if (cancelled) return;
           setOfferState({ status: 'unavailable' });
-          setOfferNote(`Offer hidden (${describeFailure(exchange)}). The traveller can still pay for their flights.`);
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setOfferState({ status: 'unavailable' });
-        setOfferNote('Offer hidden (our server did not respond). The traveller can still pay for their flights.');
-      });
+          setOfferNote('Offer hidden (our server did not respond). The traveller can still pay for their flights.');
+        });
+    }, OFFER_DEBOUNCE_MS);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [marketId, bookingReference, offerFault]);
 
@@ -162,22 +180,18 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
           paymentReference,
           totalPrice: protectionLine.amount,
           simulate: fault === 'confirm-down' ? fault : undefined,
-        }).catch((err: unknown) => {
-          protection = { status: 'failed', productTitle: protectionLine.title, price: protectionLine.amount, reason: String(err) };
-          return null;
-        });
-        if (exchange) {
-          checkoutStore.logExchange(exchange);
-          const booking = exchange.response?.body;
-          protection =
-            exchange.ok && booking?.id
-              ? { status: 'confirmed', productTitle: protectionLine.title, price: protectionLine.amount, booking }
-              : {
-                  status: 'failed',
-                  productTitle: protectionLine.title,
-                  price: protectionLine.amount,
-                  reason: exchange.error ?? 'Unknown error',
-                };
+        }).catch(() => null);
+        const chosen = { productTitle: protectionLine.title, price: protectionLine.amount };
+        if (exchange) checkoutStore.logExchange(exchange);
+        const booking = exchange?.response?.body;
+        if (exchange?.ok && booking?.id) {
+          protection = { status: 'confirmed', ...chosen, booking };
+        } else if (!exchange?.response) {
+          // No answer (timeout or network): XCover may still have created the policy, so the
+          // outcome is unknown, not failed. Reconcile later with the same idempotency key.
+          protection = { status: 'pending', ...chosen };
+        } else {
+          protection = { status: 'failed', ...chosen, reason: exchange.error ?? 'Unknown error' };
         }
       } else if (offer && selection === 'declined') {
         // Recording the decline is best-effort; it never affects the flight booking.
@@ -187,7 +201,8 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
       }
 
       checkoutStore.setResult({ marketId, bookingReference, paymentReference, fareTotal: market.fareTotal, protection });
-      router.push('/confirmation');
+      // Replace, not push: going back must not return to a checkout that has already been paid.
+      router.replace('/confirmation');
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -207,10 +222,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             state={offerState}
             market={market}
             selection={selection}
-            onSelect={(next) => {
-              setSelection(next);
-              setShowRequired(false);
-            }}
+            onSelect={choose}
             showRequired={showRequired}
             orderTotal={formatMoney(market.fareTotal, market)}
             travellerCount={itinerary.travellers.length}
@@ -233,10 +245,12 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   );
 }
 
-function describeFailure(exchange: ApiExchange): string {
+function describeFailure(exchange: ApiExchange<OfferResponse>, currency: string): string {
   if (!exchange.response) return exchange.error ?? 'no response';
-  if (exchange.ok) return 'no products for this trip';
-  return `XCover returned HTTP ${exchange.response.status}`;
+  if (!exchange.ok) return `XCover returned HTTP ${exchange.response.status}`;
+  const offer = exchange.response.body;
+  if (offer.currency !== currency) return `offer is in ${offer.currency}, expected ${currency}`;
+  return 'no products for this trip';
 }
 
 const styles = StyleSheet.create({

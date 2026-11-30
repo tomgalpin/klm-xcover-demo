@@ -8,20 +8,22 @@ import type { ApiExchange, BookingResponse, OfferResponse } from './xcover/types
 // build needs the hosted origin set in expo-router's `origin` config.
 const API_BASE = '';
 
-async function post<T>(path: string, body: unknown): Promise<ApiExchange<T>> {
+async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<ApiExchange<T>> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json?.error ?? `Request to ${path} failed (${res.status})`);
+  // A crashed server can answer with an HTML page, so don't assume JSON.
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json) throw new Error(json?.error ?? `Request to ${path} failed (${res.status})`);
   return json.exchange as ApiExchange<T>;
 }
 
-/** Gets the offer for this booking; `simulate` injects a demo fault. */
-export function fetchOffer(marketId: MarketId, bookingReference: string, simulate?: Fault) {
-  return post<OfferResponse>('/api/offer', { marketId, bookingReference, simulate });
+/** Gets the offer for this booking; `simulate` injects a demo fault, `signal` cancels it. */
+export function fetchOffer(marketId: MarketId, bookingReference: string, simulate?: Fault, signal?: AbortSignal) {
+  return post<OfferResponse>('/api/offer', { marketId, bookingReference, simulate }, signal);
 }
 
 /** Confirms the chosen cover after payment. */

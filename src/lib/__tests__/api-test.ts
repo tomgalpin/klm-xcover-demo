@@ -45,6 +45,20 @@ describe('fetchOffer', () => {
   });
 });
 
+test('a non-JSON error page gives a clear message, not a JSON parse error', async () => {
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response('<html>Internal Server Error</html>', { status: 500 }));
+  await expect(fetchOffer('NL', 'ABC234')).rejects.toThrow('Request to /api/offer failed (500)');
+});
+
+test('passes the abort signal to fetch, so a superseded offer request is cancelled', async () => {
+  const spy = stubFetch(200, { exchange: exchange() });
+  const controller = new AbortController();
+  await fetchOffer('NL', 'ABC234', undefined, controller.signal);
+  expect((spy.mock.calls[0][1] as RequestInit).signal).toBe(controller.signal);
+});
+
 describe('confirmProtection', () => {
   test('posts the full confirm input to /api/confirm', async () => {
     const spy = stubFetch(200, { exchange: exchange({ label: 'Confirm offer' }) });

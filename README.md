@@ -83,7 +83,9 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 
 - **The secret never leaves the server.** The app only talks to our own `/api/*` routes, which sign each XCover request.
 - **The server holds the itinerary** (standing in for KLM's PSS). The app sends only the market and the PNR, so it can't change prices or passengers.
-- **Pay order:** payment is authorised first; the policy is confirmed only after payment succeeds. If confirm fails, the flights are still booked and the traveller isn't charged for cover.
+- **Pay order:** payment is authorised first; the policy is confirmed only after payment succeeds. Confirm is retried (including timeouts) with the same idempotency key, so it can never create two policies.
+- **Confirm outcomes:** if XCover rejects the confirm, the flights are still booked and the traveller isn't charged for cover. If XCover never answers, the policy may still exist, so the app shows it as **pending** rather than failed.
+- **After paying,** the checkout is replaced by the confirmation, so going back can't pay the same booking twice.
 - **Validation:** offer and quote ids must be UUIDs. They go into a URL our server signs, so anything else is rejected before signing.
 
 ## Project Layout
@@ -196,13 +198,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 277 tests, about 10 seconds
+npm test                 # 289 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**277 tests in 27 suites. Coverage: 100% of statements, branches, functions and lines.**
+**289 tests in 27 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|
@@ -234,8 +236,9 @@ npm run smoke -- NL      # or GB
 
 ## Known limitations
 
-- **Payments are simulated.** A real build would authorise with Adyen, confirm the policy, then capture.
+- **Payments are simulated.** A real build would authorise with Adyen, confirm the policy, then capture. When confirm fails, the prototype doesn't model voiding the insurance part of the payment.
+- **Pending policies aren't reconciled.** A real build would check them afterwards (by the idempotency key or XCover's booking webhooks) and email the traveller.
 - **Sandbox content:** the NL market requests Dutch (`nl`), but the sandbox returns English. The disclaimer also asks Dutch travellers to confirm UK residency. Both come from the sandbox's content configuration.
 - **Not built yet:** syncing cancellations and changes from the PSS (XCover supports cancel/modify with a refund preview) and claim-status webhooks (XClaim).
 - **Production native builds** need the hosted server address set as expo-router's `origin`. Development works without it.
-- **Sandbox rate limit:** test keys allow 2 requests per second.
+- **Sandbox rate limit:** test keys allow 2 requests per second. The checkout waits 250ms after a market change and cancels superseded requests, so rapid switching sends one request.

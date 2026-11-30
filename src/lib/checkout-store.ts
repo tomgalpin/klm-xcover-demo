@@ -18,6 +18,7 @@ export type CheckoutResult = {
     | { status: 'confirmed'; productTitle: string; price: number; booking: BookingResponse }
     | { status: 'declined' }
     | { status: 'failed'; productTitle: string; price: number; reason: string }
+    | { status: 'pending'; productTitle: string; price: number }
     | { status: 'unavailable' };
 };
 

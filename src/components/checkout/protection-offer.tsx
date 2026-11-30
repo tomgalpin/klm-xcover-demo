@@ -84,8 +84,8 @@ export function ProtectionOffer({
             {productContent?.description ? (
               <Text style={styles.muted}>{stripHtml(productContent.description)}</Text>
             ) : null}
-            {benefits.map((benefit) => (
-              <Text key={benefit} style={styles.benefit}>
+            {benefits.map((benefit, i) => (
+              <Text key={`${i}-${benefit}`} style={styles.benefit}>
                 ✓ {benefit}
               </Text>
             ))}

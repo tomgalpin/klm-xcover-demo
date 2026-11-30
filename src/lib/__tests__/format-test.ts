@@ -20,6 +20,12 @@ describe('formatDate', () => {
     expect(formatDate('2027-03-12T10:15:00+01:00', 'en-GB')).toBe('Fri, 12 Mar 2027');
     expect(formatDate('2027-03-12T10:15:00+01:00', 'nl-NL')).toBe('vr 12 mrt 2027');
   });
+
+  test('uses the airport-local date, matching the local time shown next to it', () => {
+    // 23:30 in New York is already the next day in Europe and Asia; the date must stay the 20th.
+    expect(formatDate('2027-03-20T23:30:00-04:00', 'en-GB')).toBe('Sat, 20 Mar 2027');
+    expect(formatDate('2027-03-21T00:30:00+09:00', 'en-GB')).toBe('Sun, 21 Mar 2027');
+  });
 });
 
 describe('localTime', () => {
@@ -33,6 +39,20 @@ describe('stripHtml', () => {
   test('removes tags, decodes common entities and collapses whitespace', () => {
     expect(stripHtml('<p data-block-key="x">Up to &amp; incl.</p><p></p>')).toBe('Up to & incl.');
     expect(stripHtml('<b>Trip</b>&nbsp;&nbsp;delay\n cover')).toBe('Trip delay cover');
+  });
+
+  test('decodes named and numeric entities XCover may send', () => {
+    expect(stripHtml('Don&#39;t worry &quot;now&quot; &lt;3 &euro;5 &pound;4 &#x27;ok&#x27; &apos;x&apos;')).toBe(
+      'Don\'t worry "now" <3 €5 £4 \'ok\' \'x\'',
+    );
+  });
+
+  test('decodes &amp; last, so an escaped entity is shown, not decoded twice', () => {
+    expect(stripHtml('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;');
+  });
+
+  test('leaves unknown entities untouched', () => {
+    expect(stripHtml('a &unknown; b')).toBe('a &unknown; b');
   });
 
   test('keeps plain text as it is', () => {

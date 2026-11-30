@@ -54,6 +54,17 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
           <Text style={styles.muted}>Technical details are in the API inspector below.</Text>
         </Card>
       );
+    case 'pending':
+      // Confirm got no answer: XCover may have created the policy, so don't say it failed.
+      return (
+        <Card title="Confirming your protection" style={styles.warning}>
+          <Text style={styles.body}>
+            Your flights are booked. We couldn&apos;t confirm {protection.productTitle} in time. We&apos;ll check and
+            email you; you&apos;ll only be charged for it if it&apos;s confirmed.
+          </Text>
+          <Text style={styles.muted}>Technical details are in the API inspector below.</Text>
+        </Card>
+      );
     case 'declined':
       return (
         <Card title="Travel protection">

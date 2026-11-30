@@ -25,6 +25,8 @@ type CallOptions = {
   idempotencyKey?: string;
   /** Extra attempts on 423 (locked) / 429 (rate limited) / 5xx gateway errors. */
   retries?: number;
+  /** Also retry timeouts. Only safe for idempotent calls (confirm with an idempotency key). */
+  retryTimeouts?: boolean;
   /** Statuses to treat as success besides 2xx (e.g. 409 = duplicate idempotent request). */
   okStatuses?: number[];
   fetchFn?: FetchFn;
@@ -109,7 +111,8 @@ async function call<T>(config: XCoverConfig, options: CallOptions): Promise<ApiE
       const isTimeout = (err as { name?: unknown } | null)?.name === 'TimeoutError';
       lastError = isTimeout ? `Timed out after ${timeoutMs}ms` : String(err);
       // Timeouts are not retried: the caller decides (e.g. checkout falls back to no offer).
-      if (isTimeout || attempts > retries) break;
+      // Not retried by default: e.g. create offer gives up so checkout can continue.
+      if ((isTimeout && !options.retryTimeouts) || attempts > retries) break;
       await sleep(250 * 2 ** (attempts - 1));
     }
   }
@@ -147,7 +150,7 @@ export function createOffer(config: XCoverConfig, body: CreateOfferRequest, over
 /**
  * Confirms the chosen quotes after payment, creating the policy.
  * Safe to retry with the same `idempotencyKey`: a 409 replays the original result.
- * Retries 423, 429 and gateway errors twice with back-off.
+ * Retries timeouts, 423, 429 and gateway errors twice with back-off.
  */
 export function confirmOffer(
   config: XCoverConfig,
@@ -165,6 +168,7 @@ export function confirmOffer(
     idempotencyKey,
     retries: 2,
     okStatuses: [409],
+    retryTimeouts: true,
     ...overrides,
   });
 }

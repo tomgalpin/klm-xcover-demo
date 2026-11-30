@@ -37,8 +37,9 @@ export function TripSummary({ itinerary, market }: { itinerary: Itinerary; marke
       <Segment label="Return" segment={itinerary.inbound} locale={market.locale} />
       <View style={styles.divider} />
       <Text style={styles.label}>Passengers ({itinerary.travellers.length}) · {itinerary.cabin}</Text>
-      {itinerary.travellers.map((t) => (
-        <Text key={t.firstName} style={styles.passenger}>
+      {itinerary.travellers.map((t, index) => (
+        // Index in the key: two passengers can share a name.
+        <Text key={`${index}-${t.firstName}`} style={styles.passenger}>
           {t.firstName} {t.lastName}
         </Text>
       ))}
