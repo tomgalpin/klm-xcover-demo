@@ -86,53 +86,112 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 - **Pay order:** payment is authorised first; the policy is confirmed only after payment succeeds. If confirm fails, the flights are still booked and the traveller isn't charged for cover.
 - **Validation:** offer and quote ids must be UUIDs. They go into a URL our server signs, so anything else is rejected before signing.
 
-## File structure
+## Project Layout
 
 ```
 .
-├── src/
-│   ├── app/                        # Expo Router: every file is a screen or an API route
-│   │   ├── _layout.tsx             # Root navigator
-│   │   ├── index.tsx               # Checkout screen
-│   │   ├── confirmation.tsx        # Confirmation screen
-│   │   └── api/                    # Server-only API routes (hold the XCover secret)
-│   │       ├── offer+api.ts        #   POST /api/offer
-│   │       ├── confirm+api.ts      #   POST /api/confirm
-│   │       ├── opt-out+api.ts      #   POST /api/opt-out
-│   │       └── health+api.ts       #   GET  /api/health
-│   ├── components/
-│   │   ├── api-inspector.tsx       # Shows every XCover call
-│   │   ├── ui.tsx                  # Card, Button, Badge
-│   │   └── checkout/               # Header, market switch, trip, offer, price, demo controls
-│   ├── lib/
-│   │   ├── xcover/                 # The XCover integration (no React; reusable)
-│   │   │   ├── sign.ts             #   Request signing (HMAC-SHA512)
-│   │   │   ├── client.ts           #   API client: timeouts, retries, idempotency, redaction
-│   │   │   ├── service.ts          #   Offer / confirm / opt-out, live or mock
-│   │   │   ├── travel-context.ts   #   Itinerary → XCover request
-│   │   │   ├── types.ts            #   API types
-│   │   │   ├── config.ts           #   Reads credentials from env vars
-│   │   │   ├── offer.ts            #   Reading an offer response
-│   │   │   ├── mock.ts             #   Mock mode (no credentials)
-│   │   │   ├── simulate.ts         #   Demo fault injection
-│   │   │   └── fixtures/           #   Real sandbox responses (NL, GB) used by tests
-│   │   ├── booking/itinerary.ts    # Markets, sample trip, PNRs
-│   │   ├── api.ts                  # App → our API routes
-│   │   ├── checkout-store.ts       # Shared state (PNR, call log, result)
-│   │   ├── format.ts               # Money, dates, rich text
-│   │   └── validation.ts           # UUID check
-│   ├── constants/theme.ts          # Colours and spacing
-│   └── test-utils/fixtures.ts      # Shared test data
-├── __tests__/                      # API route and screen tests
-├── scripts/smoke.ts                # One live create-offer call from the terminal
-├── docs/xcover-api-notes.md        # API notes, including the travel schema we found
-├── BUILD_LOG.md                    # How this was built with AI: decisions, corrections, checks
-├── .env.example                    # Credential template
-├── jest.setup.ts                   # Test setup (tests never call the real API)
-└── app.json, package.json, tsconfig.json
+├── /src                                    => app source (Expo Router + React Native, web and native)
+│     ├── /app                              => Expo Router: every file is a screen or an API route
+│     │     ├── /api                        => server-only API routes; the only code that holds the XCover secret
+│     │     │     ├── confirm+api.ts        => POST /api/confirm: confirms cover after payment; UUID-only ids
+│     │     │     ├── health+api.ts         => GET /api/health: live or mock mode, which env vars are set
+│     │     │     ├── offer+api.ts          => POST /api/offer: gets an offer for the booking
+│     │     │     └── opt-out+api.ts        => POST /api/opt-out: records a decline
+│     │     ├── _layout.tsx                 => root navigator (stack, no headers)
+│     │     ├── confirmation.tsx            => confirmation screen: booking, policy or fallback outcome
+│     │     └── index.tsx                   => checkout screen: creates the PNR, offer, Pay, demo controls
+│     ├── /components                       => UI components
+│     │     ├── /__tests__
+│     │     │     ├── api-inspector-test.tsx
+│     │     │     └── ui-test.tsx
+│     │     ├── /checkout                   => checkout building blocks
+│     │     │     ├── /__tests__
+│     │     │     │     ├── demo-controls-test.tsx
+│     │     │     │     ├── header-test.tsx
+│     │     │     │     ├── market-switcher-test.tsx
+│     │     │     │     ├── price-summary-test.tsx
+│     │     │     │     ├── protection-offer-test.tsx
+│     │     │     │     └── trip-summary-test.tsx
+│     │     │     ├── demo-controls.tsx     => presenter-only fault switches (timeout, outage, confirm fails)
+│     │     │     ├── header.tsx            => KLM header with LIVE / MOCK DATA badge
+│     │     │     ├── market-switcher.tsx   => Netherlands · EUR / United Kingdom · GBP
+│     │     │     ├── price-summary.tsx     => flights + cover = total
+│     │     │     ├── protection-offer.tsx  => the offer, rendered from XCover's content; opt in / decline
+│     │     │     └── trip-summary.tsx      => flights, local times, passengers
+│     │     ├── api-inspector.tsx           => every XCover call: status, latency, headers, request, response
+│     │     └── ui.tsx                      => Card, Button, Badge
+│     ├── /constants
+│     │     └── theme.ts                    => colours, spacing, radius
+│     ├── /lib                              => logic with no React (except the store hook)
+│     │     ├── /__tests__
+│     │     │     ├── api-test.ts
+│     │     │     ├── checkout-store-test.ts
+│     │     │     ├── format-test.ts
+│     │     │     └── validation-test.ts
+│     │     ├── /booking
+│     │     │     ├── /__tests__
+│     │     │     │     └── itinerary-test.ts
+│     │     │     └── itinerary.ts          => markets, sample AMS ⇄ JFK trip, PNR helpers (stands in for the PSS)
+│     │     ├── /xcover                     => the XCover integration: reusable, framework-free
+│     │     │     ├── /__tests__
+│     │     │     │     ├── client-test.ts
+│     │     │     │     ├── config-test.ts
+│     │     │     │     ├── mock-test.ts
+│     │     │     │     ├── offer-test.ts
+│     │     │     │     ├── service-test.ts
+│     │     │     │     ├── sign-test.ts
+│     │     │     │     ├── simulate-test.ts
+│     │     │     │     └── travel-context-test.ts
+│     │     │     ├── /fixtures             => real sandbox responses used by tests
+│     │     │     │     ├── offer-GB.json
+│     │     │     │     └── offer-NL.json
+│     │     │     ├── client.ts             => API client: timeouts, retries, idempotency, redaction; never throws
+│     │     │     ├── config.ts             => reads XCOVER_* env vars; null means mock mode
+│     │     │     ├── mock.ts               => mock responses when there are no credentials
+│     │     │     ├── offer.ts              => reads an offer: content per product, formatted price
+│     │     │     ├── service.ts            => offer / confirm / opt-out, live or mock, with demo faults
+│     │     │     ├── sign.ts               => request signing (HMAC-SHA512 over the Date header)
+│     │     │     ├── simulate.ts           => demo faults injected beneath the real client
+│     │     │     ├── travel-context.ts     => itinerary → create-offer request (no personal data)
+│     │     │     └── types.ts              => XCover request / response types
+│     │     ├── api.ts                      => app → our API routes (never XCover directly)
+│     │     ├── checkout-store.ts           => shared state: PNR, call log, checkout result
+│     │     ├── format.ts                   => money, dates, local times, rich text → plain text
+│     │     └── validation.ts               => isUuid(): blocks path injection into signed URLs
+│     └── /test-utils
+│           └── fixtures.ts                 => shared test data built from the sandbox fixtures
+├── /__tests__                              => tests that can't live in src/app
+│     ├── /api                              => API route tests (validation, security, mock mode)
+│     │     ├── confirm-route-test.ts
+│     │     ├── health-route-test.ts
+│     │     ├── offer-route-test.ts
+│     │     └── opt-out-route-test.ts
+│     └── /screens                          => full flows with real navigation (expo-router testing library)
+│           ├── checkout-screen-test.tsx
+│           └── confirmation-screen-test.tsx
+├── /scripts
+│     └── smoke.ts                          => `npm run smoke -- NL|GB`: one live create-offer call
+├── /docs
+│     └── xcover-api-notes.md               => API notes, including the travel schema found in the sandbox
+├── /assets                                 => app icons and splash image
+├── /.vscode                                => editor settings from the Expo template
+├── /.claude                                => Claude Code project settings (Expo plugin)
+├── .env.example                            => credential template; copy to .env.local (gitignored)
+├── .gitignore
+├── AGENTS.md                               => Expo's guidance for AI coding agents
+├── app.json                                => Expo config (web output: server, for API routes)
+├── BUILD_LOG.md                            => how this was built with AI: decisions, corrections, checks
+├── CLAUDE.md                               => project rules for Claude Code
+├── eslint.config.js
+├── jest.setup.ts                           => test setup: clears XCOVER_* so tests never call the real API
+├── package-lock.json
+├── package.json                            => scripts: web / ios / android / test / typecheck / lint / smoke
+├── PLAN.md                                 => milestones
+├── README.md
+└── tsconfig.json                           => strict TypeScript, @/ path alias
 ```
 
-Unit tests live next to the code in `__tests__/` folders.
+Tests live in `__tests__/` folders next to the code they test.
 
 ## Testing
 
