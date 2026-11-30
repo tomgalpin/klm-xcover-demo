@@ -1,7 +1,7 @@
 /**
  * Maps a KLM itinerary to an XCover create-offer request (schema `travel-cse-interview`).
  * The schema isn't published; these field names come from the sandbox's validation
- * errors (see BUILD_LOG.md).
+ * errors (see docs/xcover-api-notes.md).
  */
 
 import type { Itinerary, Market } from '../booking/itinerary.ts';

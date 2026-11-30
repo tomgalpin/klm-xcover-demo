@@ -47,3 +47,9 @@ example
 
 # test coverage reports
 coverage/
+
+# local AI-assistant notes (kept out of the repo)
+AGENTS.md
+BUILD_LOG.md
+CLAUDE.md
+PLAN.md

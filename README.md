@@ -180,15 +180,11 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 ├── /.claude                                => Claude Code project settings (Expo plugin)
 ├── .env.example                            => credential template; copy to .env.local (gitignored)
 ├── .gitignore
-├── AGENTS.md                               => Expo's guidance for AI coding agents
 ├── app.json                                => Expo config (web output: server, for API routes)
-├── BUILD_LOG.md                            => how this was built with AI: decisions, corrections, checks
-├── CLAUDE.md                               => project rules for Claude Code
 ├── eslint.config.js
 ├── jest.setup.ts                           => test setup: clears XCOVER_* so tests never call the real API
 ├── package-lock.json
 ├── package.json                            => scripts: web / ios / android / test / typecheck / lint / smoke
-├── PLAN.md                                 => milestones
 ├── README.md
 └── tsconfig.json                           => strict TypeScript, @/ path alias
 ```
@@ -213,7 +209,7 @@ npm run lint             # ESLint
 | Components | All of them, including the inspector's LIVE / MOCK / SIMULATED labels |
 | Screens | Full checkout → confirmation flows with real navigation (Expo Router testing library) |
 
-Tests use real sandbox responses as data and never call the real API. The tests found three bugs during development; they're described in [BUILD_LOG.md](BUILD_LOG.md).
+Tests use real sandbox responses as data and never call the real API. Writing them found three real bugs, and each fix has a test that fails without it.
 
 To make one live call from the terminal (needs `.env.local`):
 
@@ -232,7 +228,7 @@ npm run smoke -- NL      # or GB
 | **Custom offer UI** (not CG Elements) | Cover Genius's drop-in widget is web-only and in alpha. Building the offer from the API response works on web and native and keeps the UI fully driven by XCover's content. |
 | **Jest + jest-expo + React Native Testing Library** | Expo's recommended testing setup; tests run the real components and navigation. |
 | **expo-crypto** | Random UUIDs for idempotency keys on web and native. |
-| **Claude Code** | Used to build the prototype. Prompts, mistakes and how each was checked are in [BUILD_LOG.md](BUILD_LOG.md). |
+| **Claude Code** | Used to build the prototype. Generated code was checked against Cover Genius's reference implementation, live sandbox responses and the test suite. |
 
 ## Known limitations
 
