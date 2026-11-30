@@ -1,4 +1,4 @@
-# KLM × XCover: ancillary insurance prototype
+# KLM & XCover: ancillary insurance prototype
 
 A mock KLM booking checkout that offers travel insurance through the **live XCover Offers API** (sandbox). One Expo (React Native) codebase runs on the **web** and on **iOS/Android**, showing that KLM could use a single integration for KLM.com and the KLM app.
 
