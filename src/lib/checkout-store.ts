@@ -20,6 +20,8 @@ export type CheckoutResult = {
     | { status: 'failed'; productTitle: string; price: number; reason: string }
     | { status: 'pending'; productTitle: string; price: number }
     | { status: 'unavailable' };
+  /** Presenter note when an XCover error changed the outcome (see `demo-note.ts`). */
+  demoNote?: string;
 };
 
 type State = {

@@ -21,6 +21,7 @@ import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { confirmProtection, declineProtection, fetchOffer } from '@/lib/api';
 import { itineraryFor, MARKETS, type MarketId } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
+import { confirmFailureNote, offerFailureNote } from '@/lib/demo-note';
 import { formatMoney } from '@/lib/format';
 import type { Fault } from '@/lib/xcover/simulate';
 import type { ApiExchange, OfferResponse } from '@/lib/xcover/types';
@@ -67,6 +68,8 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   const [showRequired, setShowRequired] = useState(false);
   const [fault, setFault] = useState<Fault | null>(null);
   const [offerNote, setOfferNote] = useState<string | null>(null);
+  // Why the offer was hidden, if an XCover error hid it (shown again on the confirmation).
+  const [offerFailure, setOfferFailure] = useState<string>();
   // Synchronous guard: `paying` state only disables the button after a re-render,
   // so a fast double-tap could otherwise start two payments.
   const payingRef = useRef(false);
@@ -83,6 +86,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     setSelection(null);
     setShowRequired(false);
     setOfferNote(null);
+    setOfferFailure(undefined);
     idempotencyKey.current = randomUUID();
   }
 
@@ -125,16 +129,17 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             setOfferNote(`Offer shown · XCover answered in ${exchange.latencyMs} ms.`);
           } else {
             // Never block checkout on insurance: hide the offer and carry on.
+            const reason = describeFailure(exchange, currency);
             setOfferState({ status: 'unavailable' });
-            setOfferNote(
-              `Offer hidden (${describeFailure(exchange, currency)}). The traveller can still pay for their flights.`,
-            );
+            setOfferNote(`Offer hidden (${reason}). The traveller can still pay for their flights.`);
+            setOfferFailure(offerFailureNote(reason, exchange));
           }
         })
         .catch(() => {
           if (cancelled) return;
           setOfferState({ status: 'unavailable' });
           setOfferNote('Offer hidden (our server did not respond). The traveller can still pay for their flights.');
+          setOfferFailure(offerFailureNote('our server did not respond'));
         });
     }, OFFER_DEBOUNCE_MS);
 
@@ -168,6 +173,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     try {
       const paymentReference = await simulateAdyenPayment();
       let protection: CheckoutResult['protection'] = { status: 'unavailable' };
+      let demoNote = offer ? undefined : offerFailure;
 
       if (offer && selectedProduct && protectionLine) {
         // Confirm only after payment succeeds.
@@ -193,6 +199,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
         } else {
           protection = { status: 'failed', ...chosen, reason: exchange.error ?? 'Unknown error' };
         }
+        demoNote = confirmFailureNote(exchange) ?? undefined;
       } else if (offer && selection === 'declined') {
         // Recording the decline is best-effort; it never affects the flight booking.
         const exchange = await declineProtection(offer.id).catch(() => null);
@@ -200,7 +207,14 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
         protection = { status: 'declined' };
       }
 
-      checkoutStore.setResult({ marketId, bookingReference, paymentReference, fareTotal: market.fareTotal, protection });
+      checkoutStore.setResult({
+        marketId,
+        bookingReference,
+        paymentReference,
+        fareTotal: market.fareTotal,
+        protection,
+        ...(demoNote ? { demoNote } : {}),
+      });
       // Replace, not push: going back must not return to a checkout that has already been paid.
       router.replace('/confirmation');
     } finally {

@@ -408,6 +408,88 @@ describe('demo fault controls', () => {
   });
 });
 
+describe('demo note on the confirmation (how the app handled an XCover error)', () => {
+  const NOTE_TITLE = 'Demo note · how the app handled an XCover error';
+
+  test('an offer that failed: explains it was hidden and the flights still sold', async () => {
+    mockApi.fetchOffer.mockResolvedValue(
+      exchange({ ok: false, error: 'HTTP 503', simulated: 'offer-down', response: { status: 503, body: {} } }) as never,
+    );
+    await renderApp();
+    await screen.findByText(/^Offer hidden/);
+    await userEvent.press(payButton());
+    expect(await screen.findByText(NOTE_TITLE, {}, PAYMENT)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Create offer failed: XCover returned HTTP 503 \(simulated demo fault\)\. The offer was hidden/),
+    ).toBeOnTheScreen();
+  });
+
+  test('our server not answering for the offer is explained too', async () => {
+    mockApi.fetchOffer.mockRejectedValue(new Error('Network request failed'));
+    await renderApp();
+    await screen.findByText(/^Offer hidden/);
+    await userEvent.press(payButton());
+    expect(await screen.findByText(/^Create offer failed: our server did not respond\./, {}, PAYMENT)).toBeOnTheScreen();
+  });
+
+  test('a failed confirm: status, retries, flights kept, not charged', async () => {
+    mockApi.confirmProtection.mockResolvedValue(
+      exchange<BookingResponse>({
+        label: 'Confirm offer',
+        ok: false,
+        attempts: 3,
+        error: 'HTTP 503',
+        simulated: 'confirm-down',
+        response: { status: 503, body: {} as BookingResponse },
+      }),
+    );
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    expect(await screen.findByText('Protection could not be added', {}, PAYMENT)).toBeOnTheScreen();
+    expect(screen.getByText(/^Confirm returned HTTP 503 after 3 attempts \(simulated demo fault\)/)).toBeOnTheScreen();
+  });
+
+  test('a confirm with no answer: explained as pending', async () => {
+    mockApi.confirmProtection.mockResolvedValue(
+      exchange<BookingResponse>({ label: 'Confirm offer', ok: false, error: 'Timed out after 5000ms', response: null }),
+    );
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    expect(await screen.findByText(/^Confirm got no answer from XCover/, {}, PAYMENT)).toBeOnTheScreen();
+  });
+
+  test('no note when everything worked', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    expect(screen.queryByText(NOTE_TITLE)).toBeNull();
+  });
+
+  test('no note when the traveller declined', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel without protection'));
+    await userEvent.press(payButton());
+    await screen.findByText('You chose to travel without protection.', {}, PAYMENT);
+    expect(screen.queryByText(NOTE_TITLE)).toBeNull();
+  });
+
+  test('a failed offer followed by a successful one leaves no stale note', async () => {
+    mockApi.fetchOffer.mockImplementationOnce(async () =>
+      exchange({ ok: false, error: 'HTTP 503', response: { status: 503, body: {} } }) as never,
+    );
+    await renderApp();
+    await screen.findByText(/^Offer hidden/);
+    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    expect(screen.queryByText(NOTE_TITLE)).toBeNull();
+  });
+});
+
 describe('starting a new booking', () => {
   test('creates a new PNR (one policy per PNR) with a new idempotency key', async () => {
     await renderApp();

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
+import { DemoNote } from '@/components/checkout/demo-note';
 import { Button, Card } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
@@ -109,6 +110,7 @@ export default function ConfirmationScreen() {
                 <Row label="Total paid" value={formatMoney(result.fareTotal + insurancePaid, market)} />
               </Card>
               <ProtectionResult result={result} />
+              {result.demoNote ? <DemoNote note={result.demoNote} /> : null}
             </>
           ) : (
             <Card title="No booking yet">

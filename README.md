@@ -81,7 +81,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 3. Choose **Travel Comprehensive**: the total updates. Or choose **Travel without protection** to see XCover's decline warning.
 4. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`) and links to the policy wording and certificate.
 5. Open the **API inspector** to see each call's URL, headers (signature hidden), request, response and latency.
-6. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks.
+6. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks. After Pay, a dashed **Demo note** on the confirmation explains how the app handled the error (built from the real response: status, attempts, outcome). Travellers never see it.
 
 ## How it works
 
@@ -118,6 +118,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │     ├── /components                       => UI components
 │     │     ├── /checkout                   => checkout building blocks
 │     │     │     ├── demo-controls.tsx     => presenter-only fault switches (timeout, outage, confirm fails)
+│     │     │     ├── demo-note.tsx         => presenter-only note: how the app handled an XCover error
 │     │     │     ├── header.tsx            => KLM header with LIVE / MOCK DATA badge
 │     │     │     ├── market-switcher.tsx   => Netherlands · EUR / United Kingdom · GBP
 │     │     │     ├── price-summary.tsx     => flights + cover = total
@@ -145,6 +146,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           │     └── types.ts              => XCover request / response types
 │           ├── api.ts                      => app → our API routes (never XCover directly)
 │           ├── checkout-store.ts           => shared state: PNR, call log, checkout result
+│           ├── demo-note.ts                => wording for the demo note, built from the real response
 │           ├── format.ts                   => money, dates, local times, rich text → plain text
 │           └── validation.ts               => isUuid(): blocks path injection into signed URLs
 ├── /scripts
@@ -169,13 +171,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 289 tests, about 10 seconds
+npm test                 # 304 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**289 tests in 27 suites. Coverage: 100% of statements, branches, functions and lines.**
+**304 tests in 29 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|
