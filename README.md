@@ -176,8 +176,6 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 ├── /docs
 │     └── xcover-api-notes.md               => API notes, including the travel schema found in the sandbox
 ├── /assets                                 => app icons and splash image
-├── /.vscode                                => editor settings from the Expo template
-├── /.claude                                => Claude Code project settings (Expo plugin)
 ├── .env.example                            => credential template; copy to .env.local (gitignored)
 ├── .gitignore
 ├── app.json                                => Expo config (web output: server, for API routes)
