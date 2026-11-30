@@ -29,7 +29,7 @@ export function MarketSwitcher({
               onPress={() => onChange(market.id)}
               style={[styles.option, selected && styles.optionSelected, disabled && { opacity: 0.5 }]}>
               <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                {market.flag} {market.label} · {market.currency}
+                {market.label} · {market.currency}
               </Text>
             </Pressable>
           );

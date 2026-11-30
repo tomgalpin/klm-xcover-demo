@@ -6,7 +6,6 @@ export type MarketId = 'NL' | 'GB';
 export type Market = {
   id: MarketId;
   label: string;
-  flag: string;
   currency: string; // ISO 4217
   language: string; // content language requested from XCover
   country: string; // ISO 3166-1 alpha-2, the traveller's country of residence
@@ -18,7 +17,6 @@ export const MARKETS: Record<MarketId, Market> = {
   NL: {
     id: 'NL',
     label: 'Netherlands',
-    flag: '🇳🇱',
     currency: 'EUR',
     language: 'nl',
     country: 'NL',
@@ -28,7 +26,6 @@ export const MARKETS: Record<MarketId, Market> = {
   GB: {
     id: 'GB',
     label: 'United Kingdom',
-    flag: '🇬🇧',
     currency: 'GBP',
     language: 'en',
     country: 'GB',
