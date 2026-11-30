@@ -40,6 +40,12 @@ describe('POST /api/confirm', () => {
     });
   });
 
+  test('insures the travellers of the chosen trip', async () => {
+    const exchange = await exchangeOf(await post({ ...valid, tripId: 'CPT' }));
+    const body = exchange.request.body as { quotes: { insured: { first_name: string }[] }[] };
+    expect(body.quotes[0].insured.map((t) => t.first_name)).toEqual(['Fleur', 'Bram', 'Mila', 'Finn']);
+  });
+
   test('applies the confirm-down demo fault (retried, then failed)', async () => {
     const exchange = await exchangeOf(await post({ ...valid, simulate: 'confirm-down' }));
     expect(exchange).toMatchObject({ ok: false, attempts: 3, simulated: 'confirm-down' });
@@ -48,6 +54,7 @@ describe('POST /api/confirm', () => {
   test.each([
     ['an unknown market', { marketId: 'FR' }],
     ['a malformed PNR', { bookingReference: 'x' }],
+    ['an unknown trip', { tripId: 'PAR' }],
     ['a path-traversal offer id', { offerId: '../../../partners/E3CCM/offers' }],
     ['an offer id with a path suffix', { offerId: `${UUID_A}/../../bookings` }],
     ['no quotes', { quoteIds: [] }],

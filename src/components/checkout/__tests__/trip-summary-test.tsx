@@ -24,8 +24,8 @@ describe('TripSummary', () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     const itinerary = itineraryFor('ABC234');
     itinerary.travellers = [
-      { firstName: 'Daan', lastName: 'de Vries', birthDate: '1986-09-02' },
-      { firstName: 'Daan', lastName: 'de Vries', birthDate: '2015-06-01' },
+      { firstName: 'Daan', lastName: 'de Vries', birthDate: '1986-09-02', type: 'adult' },
+      { firstName: 'Daan', lastName: 'de Vries', birthDate: '1990-06-01', type: 'adult' },
     ];
     await render(<TripSummary itinerary={itinerary} market={MARKETS.NL} />);
     expect(screen.getAllByText('Daan de Vries')).toHaveLength(2);
@@ -38,5 +38,21 @@ describe('TripSummary', () => {
     expect(screen.getByText('Passengers (2) · Economy')).toBeOnTheScreen();
     expect(screen.getByText('Sanne de Vries')).toBeOnTheScreen();
     expect(screen.getByText('Daan de Vries')).toBeOnTheScreen();
+  });
+
+  test('shows a one-way trip without a return flight', async () => {
+    await render(<TripSummary itinerary={itineraryFor('ABC234', 'BCN')} market={MARKETS.NL} />);
+    expect(screen.getByText('Outbound · vr 16 apr 2027 · KL1675')).toBeOnTheScreen();
+    expect(screen.getByText('One-way')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Return/)).toBeNull();
+    expect(screen.getByText('Passengers (1) · Economy')).toBeOnTheScreen();
+  });
+
+  test('labels children and seniors', async () => {
+    await render(<TripSummary itinerary={itineraryFor('ABC234', 'DXB')} market={MARKETS.NL} />);
+    expect(screen.getByText('Noah Jansen · child')).toBeOnTheScreen();
+    expect(screen.getByText('Emma Jansen')).toBeOnTheScreen();
+    await render(<TripSummary itinerary={itineraryFor('ABC234', 'LIS')} market={MARKETS.NL} />);
+    expect(screen.getByText('Henk Mulder · senior')).toBeOnTheScreen();
   });
 });

@@ -1,6 +1,6 @@
 /** Client-side calls to our own API routes. The app never calls XCover directly. */
 
-import type { MarketId } from './booking/itinerary';
+import type { MarketId, TripId } from './booking/itinerary';
 import type { Fault } from './xcover/simulate';
 import type { ApiExchange, BookingResponse, OfferResponse } from './xcover/types';
 
@@ -21,14 +21,18 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
   return json.exchange as ApiExchange<T>;
 }
 
-/** Gets the offer for this booking; `simulate` injects a demo fault, `signal` cancels it. */
-export function fetchOffer(marketId: MarketId, bookingReference: string, simulate?: Fault, signal?: AbortSignal) {
-  return post<OfferResponse>('/api/offer', { marketId, bookingReference, simulate }, signal);
+/** What to request an offer for. `simulate` injects a demo fault. */
+export type OfferRequest = { marketId: MarketId; tripId: TripId; bookingReference: string; simulate?: Fault };
+
+/** Gets the offer for this booking; `signal` cancels it. */
+export function fetchOffer(request: OfferRequest, signal?: AbortSignal) {
+  return post<OfferResponse>('/api/offer', request, signal);
 }
 
 /** Confirms the chosen cover after payment. */
 export function confirmProtection(input: {
   marketId: MarketId;
+  tripId: TripId;
   bookingReference: string;
   offerId: string;
   quoteIds: string[];

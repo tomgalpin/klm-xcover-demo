@@ -27,16 +27,16 @@ describe('buildCreateOfferRequest', () => {
   test('maps the trip fields the travel-cse-interview schema requires', () => {
     expect(contextOf().trip).toEqual({
       start_date: SAMPLE_ITINERARY.outbound.departure,
-      end_date: SAMPLE_ITINERARY.inbound.arrival,
+      end_date: SAMPLE_ITINERARY.inbound!.arrival,
       is_return: true,
       departure_country: 'NL',
       destination_country: 'US',
-      total_cost: MARKETS.NL.fareTotal,
+      total_cost: 1298,
     });
   });
 
   test('prices the trip in the market currency', () => {
-    expect(contextOf('GB').trip.total_cost).toBe(MARKETS.GB.fareTotal);
+    expect(contextOf('GB').trip.total_cost).toBe(1124);
   });
 
   test('includes both flight segments with countries and local times', () => {
@@ -54,6 +54,26 @@ describe('buildCreateOfferRequest', () => {
         arrival_country: 'NL',
       },
     ]);
+  });
+
+  test('a one-way trip has one flight, is_return false and ends on arrival', () => {
+    const context = buildCreateOfferRequest(itineraryFor('ABC234', 'BCN'), MARKETS.NL).context as TravelContext;
+    expect(context.trip).toMatchObject({
+      is_return: false,
+      end_date: '2027-04-16T09:20:00+02:00',
+      destination_country: 'ES',
+      total_cost: 139,
+    });
+    expect(context.flights).toHaveLength(1);
+  });
+
+  test.each([
+    ['DXB', { adults: 2, children: 1, infants: 0, seniors: 0 }],
+    ['CPT', { adults: 2, children: 2, infants: 0, seniors: 0 }],
+    ['LIS', { adults: 0, children: 0, infants: 0, seniors: 2 }],
+  ] as const)('counts %s travellers by type', (tripId, counts) => {
+    const context = buildCreateOfferRequest(itineraryFor('ABC234', tripId), MARKETS.GB).context as TravelContext;
+    expect(context.travellers).toEqual(counts);
   });
 
   test('counts travellers as adults', () => {

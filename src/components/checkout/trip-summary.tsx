@@ -34,13 +34,18 @@ export function TripSummary({ itinerary, market }: { itinerary: Itinerary; marke
   return (
     <Card title={`Your trip · Booking ${itinerary.bookingReference}`}>
       <Segment label="Outbound" segment={itinerary.outbound} locale={market.locale} />
-      <Segment label="Return" segment={itinerary.inbound} locale={market.locale} />
+      {itinerary.inbound ? (
+        <Segment label="Return" segment={itinerary.inbound} locale={market.locale} />
+      ) : (
+        <Text style={styles.label}>One-way</Text>
+      )}
       <View style={styles.divider} />
       <Text style={styles.label}>Passengers ({itinerary.travellers.length}) · {itinerary.cabin}</Text>
       {itinerary.travellers.map((t, index) => (
         // Index in the key: two passengers can share a name.
         <Text key={`${index}-${t.firstName}`} style={styles.passenger}>
           {t.firstName} {t.lastName}
+          {t.type === 'adult' ? '' : ` · ${t.type}`}
         </Text>
       ))}
     </Card>

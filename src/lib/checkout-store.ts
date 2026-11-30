@@ -5,12 +5,13 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { newBookingReference, type MarketId } from './booking/itinerary';
+import { newBookingReference, type MarketId, type TripId } from './booking/itinerary';
 import type { ApiExchange, BookingResponse } from './xcover/types';
 
 /** The outcome of a checkout, shown on the confirmation screen. */
 export type CheckoutResult = {
   marketId: MarketId;
+  tripId: TripId;
   bookingReference: string;
   paymentReference: string;
   fareTotal: number;

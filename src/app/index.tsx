@@ -16,10 +16,11 @@ import {
   type Selection,
 } from '@/components/checkout/protection-offer';
 import { TripSummary } from '@/components/checkout/trip-summary';
+import { TripSwitcher } from '@/components/checkout/trip-switcher';
 import { Button } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { confirmProtection, declineProtection, fetchOffer } from '@/lib/api';
-import { itineraryFor, MARKETS, type MarketId } from '@/lib/booking/itinerary';
+import { itineraryFor, MARKETS, type MarketId, type TripId } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
 import { confirmFailureNote, offerFailureNote } from '@/lib/demo-note';
 import { formatMoney } from '@/lib/format';
@@ -61,6 +62,7 @@ export default function CheckoutScreen() {
 function Checkout({ bookingReference }: { bookingReference: string }) {
   const { exchanges } = useCheckoutState();
   const [marketId, setMarketId] = useState<MarketId>('NL');
+  const [tripId, setTripId] = useState<TripId>('NYC');
   const [offerState, setOfferState] = useState<OfferState>({ status: 'loading' });
   const [selection, setSelection] = useState<Selection>(null);
   const [mode, setMode] = useState<'live' | 'mock' | null>(null);
@@ -78,7 +80,8 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   const idempotencyKey = useRef(randomUUID());
 
   const market = MARKETS[marketId];
-  const itinerary = itineraryFor(bookingReference);
+  const itinerary = itineraryFor(bookingReference, tripId);
+  const fareTotal = itinerary.fares[marketId];
 
   // A new market or fault means a new offer: reset the choice and the idempotency key.
   function resetOffer() {
@@ -88,6 +91,12 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     setOfferNote(null);
     setOfferFailure(undefined);
     idempotencyKey.current = randomUUID();
+  }
+
+  function changeTrip(next: TripId) {
+    if (next === tripId) return;
+    setTripId(next);
+    resetOffer();
   }
 
   function changeMarket(next: MarketId) {
@@ -118,7 +127,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     const { currency } = MARKETS[marketId];
     // Wait briefly so rapid market switches send one request, not a burst (sandbox: 2 req/s).
     const timer = setTimeout(() => {
-      fetchOffer(marketId, bookingReference, offerFault, controller.signal)
+      fetchOffer({ marketId, tripId, bookingReference, simulate: offerFault }, controller.signal)
         .then((exchange) => {
           if (cancelled) return;
           checkoutStore.logExchange(exchange);
@@ -148,7 +157,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [marketId, bookingReference, offerFault]);
+  }, [marketId, tripId, bookingReference, offerFault]);
 
   const offer = offerState.status === 'ready' ? offerState.offer : null;
   const productIndex = offer ? offer.products.findIndex((p) => p.id === selection) : -1;
@@ -160,7 +169,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
           amount: selectedProduct.details.finance.price.total_amount,
         }
       : null;
-  const total = market.fareTotal + (protectionLine?.amount ?? 0);
+  const total = fareTotal + (protectionLine?.amount ?? 0);
 
   async function pay() {
     if (payingRef.current) return;
@@ -179,6 +188,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
         // Confirm only after payment succeeds.
         const exchange = await confirmProtection({
           marketId,
+          tripId,
           bookingReference,
           offerId: offer.id,
           quoteIds: [selectedProduct.id],
@@ -211,7 +221,8 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
         marketId,
         bookingReference,
         paymentReference,
-        fareTotal: market.fareTotal,
+        tripId,
+        fareTotal,
         protection,
         ...(demoNote ? { demoNote } : {}),
       });
@@ -230,6 +241,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
       </SafeAreaView>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
+          <TripSwitcher value={tripId} onChange={changeTrip} disabled={paying} />
           <MarketSwitcher value={marketId} onChange={changeMarket} disabled={paying} />
           <TripSummary itinerary={itinerary} market={market} />
           <ProtectionOffer
@@ -238,10 +250,15 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
             selection={selection}
             onSelect={choose}
             showRequired={showRequired}
-            orderTotal={formatMoney(market.fareTotal, market)}
+            orderTotal={formatMoney(fareTotal, market)}
             travellerCount={itinerary.travellers.length}
           />
-          <PriceSummary market={market} fareTotal={market.fareTotal} protection={protectionLine} />
+          <PriceSummary
+            market={market}
+            fareTotal={fareTotal}
+            passengers={itinerary.travellers.length}
+            protection={protectionLine}
+          />
           <Button
             label={paying ? 'Processing payment…' : `Pay ${formatMoney(total, market)}`}
             onPress={pay}

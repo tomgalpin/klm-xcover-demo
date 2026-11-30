@@ -15,11 +15,9 @@ import type {
 const MOCK_BASE_URL = 'https://api.xcover.com/x/partners/MOCK';
 const MOCK_HEADERS = { note: 'Mock mode: no request was sent (no sandbox credentials configured)' };
 
-// Illustrative premiums per currency for 2 travellers. Not real XCover pricing.
-const PRICES: Record<string, { comprehensive: number; cancellation: number }> = {
-  EUR: { comprehensive: 64.9, cancellation: 38.5 },
-  GBP: { comprehensive: 56.4, cancellation: 33.2 },
-};
+// Illustrative premiums as a share of the trip cost. Not real XCover pricing.
+const RATES = { comprehensive: 0.05, cancellation: 0.03 };
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function formatMoney(amount: number, currency: string): string {
   return new Intl.NumberFormat(currency === 'GBP' ? 'en-GB' : 'nl-NL', { style: 'currency', currency }).format(
@@ -60,14 +58,29 @@ function exchange<T>(
   };
 }
 
-/** Returns a mock offer with two products, priced in the request's currency. */
+/**
+ * Returns a mock offer with two products priced from the trip cost, in the request's currency.
+ * Like the sandbox, rejects trips with seniors or without an adult (422).
+ */
 export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExchange<OfferResponse>> {
   const started = Date.now();
   await delay(120 + Math.random() * 80);
 
   const currency = body.customer.currency;
-  const prices = PRICES[currency] ?? PRICES.EUR;
-  const { trip } = body.context as { trip?: { start_date?: string; end_date?: string } };
+  const { trip, travellers } = body.context as {
+    trip?: { start_date?: string; end_date?: string; total_cost?: number };
+    travellers?: { adults?: number; seniors?: number };
+  };
+  const rejections = [
+    ...(travellers?.adults ? [] : ['Policy must include at least one insured adult']),
+    ...(travellers?.seniors ? ['Policy does not cover seniors.'] : []),
+  ];
+  if (rejections.length) {
+    const error = { type: 'validation_error', code: 'offer_quote_generation_failed', errors: [{ code: 'offer_quote_pricing_error', details: rejections }] };
+    return exchange('Create offer', 'POST', '/offers/', body, 422, error as unknown as OfferResponse, Date.now() - started);
+  }
+  const cost = trip?.total_cost ?? 0;
+  const prices = { comprehensive: round2(cost * RATES.comprehensive), cancellation: round2(cost * RATES.cancellation) };
   const product = (key: 'comprehensive' | 'cancellation') => ({
     id: randomId(),
     product_config_id: `mock-${key}`,

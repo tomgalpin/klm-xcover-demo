@@ -7,6 +7,7 @@ What it demonstrates:
 | Brief requirement | Where to see it |
 |---|---|
 | Live coverage for a sample itinerary (AMS ⇄ JFK return, 2 passengers) | Checkout screen, "Travel protection Offer" |
+| Pricing and eligibility based on the itinerary | **Sample booking** picker: 5 trips with different routes, lengths, costs and travellers (one-way, children, seniors), each priced live by XCover |
 | Opt in or decline | The offer's options; Pay is blocked until the traveller chooses |
 | Pricing in two EMEA markets | "Booking from" switch: Netherlands · EUR / United Kingdom · GBP |
 | Request and response visible to stakeholders | **API inspector** at the bottom of each screen |
@@ -26,7 +27,7 @@ Live sandbox data on both platforms.
 |---|---|
 | <img src="docs/screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="docs/screenshots/ios-checkout.png" width="300" alt="The same checkout running on the iOS simulator"> |
 
-| Web: checkout (United Kingdom, GBP) | Web: confirmation and API inspector |
+| Web: Cape Town family of 4 (United Kingdom, GBP) | Web: confirmation and API inspector |
 |---|---|
 | <img src="docs/screenshots/web-checkout-uk.png" width="460" alt="Web checkout with the live XCover offer in GBP"> | <img src="docs/screenshots/web-confirmation.png" width="460" alt="Confirmed policy and the API inspector showing the live confirm call"> |
 
@@ -78,10 +79,21 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 
 1. **Checkout** loads with a new booking reference (PNR) and requests a live offer: **€ 162,22** for both travellers.
 2. Switch **Booking from** to the UK: a new offer at **£165.41**.
-3. Choose **Travel Comprehensive**: the total updates. Or choose **Travel without protection** to see XCover's decline warning.
-4. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`) and links to the policy wording and certificate.
-5. Open the **API inspector** to see each call's URL, headers (signature hidden), request, response and latency.
-6. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks. After Pay, a dashed **Demo note** on the confirmation explains how the app handled the error (built from the real response: status, attempts, outcome). Travellers never see it.
+3. Switch **Sample booking** to see XCover price each trip live:
+
+   | Trip | Ticket (NL) | Premium (NL) |
+   |---|---|---|
+   | New York · 2 adults | € 1.298 | € 162,22 |
+   | Barcelona · one-way · 1 adult | € 139 | € 11,22 |
+   | Dubai · 2 adults, 1 child | € 2.385 | € 203,48 |
+   | Cape Town · family of 4 | € 4.920 | € 479,64 |
+   | Lisbon · 2 seniors | € 418 | *Not eligible* ("Policy does not cover seniors"): the offer is hidden and the flights still sell |
+
+   Live prices can move slightly between calls.
+4. Choose **Travel Comprehensive**: the total updates. Or choose **Travel without protection** to see XCover's decline warning.
+5. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`) and links to the policy wording and certificate.
+6. Open the **API inspector** to see each call's URL, headers (signature hidden), request, response and latency.
+7. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks. After Pay, a dashed **Demo note** on the confirmation explains how the app handled the error (built from the real response: status, attempts, outcome). Travellers never see it.
 
 ## How it works
 
@@ -123,14 +135,15 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │     │     │     ├── market-switcher.tsx   => Netherlands · EUR / United Kingdom · GBP
 │     │     │     ├── price-summary.tsx     => flights + cover = total
 │     │     │     ├── protection-offer.tsx  => the offer, rendered from XCover's content; opt in / decline
-│     │     │     └── trip-summary.tsx      => flights, local times, passengers
+│     │     │     ├── trip-summary.tsx      => flights, local times, passengers
+│     │     │     └── trip-switcher.tsx     => sample booking picker (5 trips)
 │     │     ├── api-inspector.tsx           => every XCover call: status, latency, headers, request, response
 │     │     └── ui.tsx                      => Card, Button, Badge
 │     ├── /constants
 │     │     └── theme.ts                    => colours, spacing, radius
 │     └── /lib                              => logic with no React (except the store hook)
 │           ├── /booking
-│           │     └── itinerary.ts          => markets, sample AMS ⇄ JFK trip, PNR helpers (stands in for the PSS)
+│           │     └── itinerary.ts          => markets, 5 sample trips with fares, PNR helpers (stands in for the PSS)
 │           ├── /xcover                     => the XCover integration: reusable, framework-free
 │           │     ├── /fixtures             => real sandbox responses used by tests
 │           │     │     ├── offer-GB.json
@@ -171,13 +184,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 304 tests, about 10 seconds
+npm test                 # 346 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**304 tests in 29 suites. Coverage: 100% of statements, branches, functions and lines.**
+**346 tests in 30 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|

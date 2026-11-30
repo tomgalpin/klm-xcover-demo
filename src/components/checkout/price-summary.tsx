@@ -8,16 +8,21 @@ import { formatMoney } from '@/lib/format';
 export function PriceSummary({
   market,
   fareTotal,
+  passengers,
   protection,
 }: {
   market: Market;
   fareTotal: number;
+  passengers: number;
   protection: { title: string; amount: number } | null;
 }) {
   const total = fareTotal + (protection?.amount ?? 0);
   return (
     <Card title="Price summary">
-      <Row label="Flights (2 passengers, incl. taxes)" value={formatMoney(fareTotal, market)} />
+      <Row
+        label={`Flights (${passengers} passenger${passengers === 1 ? '' : 's'}, incl. taxes)`}
+        value={formatMoney(fareTotal, market)}
+      />
       {protection ? <Row label={protection.title} value={formatMoney(protection.amount, market)} /> : null}
       <View style={styles.divider} />
       <Row label="Total" value={formatMoney(total, market)} strong />

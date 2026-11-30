@@ -1,4 +1,4 @@
-import { MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
+import { itineraryFor, MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
 import { isUuid } from '@/lib/validation';
 import { UUID_A } from '@/test-utils/fixtures';
 
@@ -13,19 +13,36 @@ const confirmBody: ConfirmOfferRequest = {
 
 describe('mockCreateOffer', () => {
   test.each([
-    ['NL', 'EUR', [64.9, 38.5]],
-    ['GB', 'GBP', [56.4, 33.2]],
-  ] as const)('prices the %s offer in %s', async (marketId, currency, prices) => {
+    ['NL', 'EUR', [64.9, 38.94]],
+    ['GB', 'GBP', [56.2, 33.72]],
+  ] as const)('prices the %s offer in %s from the trip cost', async (marketId, currency, prices) => {
     const exchange = await mockCreateOffer(buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS[marketId]));
     const offer = exchange.response!.body;
     expect(offer.currency).toBe(currency);
     expect(offer.products.map((p) => p.details.finance.price.total_amount)).toEqual(prices);
   });
 
-  test('falls back to EUR prices for an unknown currency', async () => {
-    const body = buildCreateOfferRequest(SAMPLE_ITINERARY, { ...MARKETS.NL, currency: 'CHF' });
+  test('prices scale with the trip: a cheap one-way costs less than a family long-haul', async () => {
+    const price = async (tripId: 'BCN' | 'CPT') =>
+      (await mockCreateOffer(buildCreateOfferRequest(itineraryFor('ABC234', tripId), MARKETS.NL))).response!.body
+        .products[0].details.finance.price.total_amount;
+    expect(await price('BCN')).toBe(6.95);
+    expect(await price('CPT')).toBe(246);
+  });
+
+  test('like the sandbox, rejects a trip with seniors and no adult (422)', async () => {
+    const exchange = await mockCreateOffer(buildCreateOfferRequest(itineraryFor('ABC234', 'LIS'), MARKETS.NL));
+    expect(exchange.ok).toBe(false);
+    expect(exchange.response?.status).toBe(422);
+    expect(JSON.stringify(exchange.response?.body)).toContain('Policy does not cover seniors.');
+    expect(JSON.stringify(exchange.response?.body)).toContain('Policy must include at least one insured adult');
+  });
+
+  test('prices a trip with no cost at zero rather than failing', async () => {
+    const body = buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS.NL);
+    delete (body.context as { trip: { total_cost?: number } }).trip.total_cost;
     const offer = (await mockCreateOffer(body)).response!.body;
-    expect(offer.products[0].details.finance.price.total_amount).toBe(64.9);
+    expect(offer.products[0].details.finance.price.total_amount).toBe(0);
   });
 
   test('uses UUIDs like the real API, so mock ids pass the same validation', async () => {
@@ -44,7 +61,7 @@ describe('mockCreateOffer', () => {
   test('covers the trip dates from the request context', async () => {
     const offer = (await mockCreateOffer(buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS.NL))).response!.body;
     expect(offer.products[0].details.start_date).toBe(SAMPLE_ITINERARY.outbound.departure);
-    expect(offer.products[0].details.end_date).toBe(SAMPLE_ITINERARY.inbound.arrival);
+    expect(offer.products[0].details.end_date).toBe(SAMPLE_ITINERARY.inbound!.arrival);
   });
 
   test('is labelled as mock and states that no request was sent', async () => {

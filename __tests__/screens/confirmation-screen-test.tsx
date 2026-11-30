@@ -16,7 +16,13 @@ jest.mock('@/lib/api', () => ({
 }));
 const mockApi = jest.mocked(api);
 
-const base = { marketId: 'NL' as const, bookingReference: 'ABC234', paymentReference: 'PSP123', fareTotal: 1298 };
+const base = {
+  marketId: 'NL' as const,
+  tripId: 'NYC' as const,
+  bookingReference: 'ABC234',
+  paymentReference: 'PSP123',
+  fareTotal: 1298,
+};
 
 async function showConfirmation(protection: CheckoutResult['protection'], marketId: 'NL' | 'GB' = 'NL') {
   checkoutStore.setResult({ ...base, marketId, fareTotal: marketId === 'NL' ? 1298 : 1124, protection });
@@ -29,7 +35,7 @@ async function showConfirmation(protection: CheckoutResult['protection'], market
 beforeEach(() => {
   checkoutStore.resetSession();
   jest.clearAllMocks();
-  mockApi.fetchOffer.mockImplementation(async (marketId) => offerExchange(marketId));
+  mockApi.fetchOffer.mockImplementation(async ({ marketId }) => offerExchange(marketId));
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -46,6 +52,13 @@ test('shows the booking: PNR, flights, Adyen payment reference', async () => {
   expect(screen.getByText('ABC234')).toBeOnTheScreen();
   expect(screen.getByText('KL641 / KL642')).toBeOnTheScreen();
   expect(screen.getByText('PSP123')).toBeOnTheScreen();
+});
+
+test('a one-way booking shows its single flight', async () => {
+  checkoutStore.setResult({ ...base, tripId: 'BCN', fareTotal: 139, protection: { status: 'declined' } });
+  await renderRouter({ _layout: RootLayout, confirmation: ConfirmationScreen }, { initialUrl: '/confirmation' });
+  expect(screen.getByText('KL1675')).toBeOnTheScreen();
+  expect(screen.getByText('€\u00a0139,00')).toBeOnTheScreen();
 });
 
 describe('a confirmed policy', () => {
@@ -127,7 +140,7 @@ test('"Start a new booking" returns to checkout with a new PNR', async () => {
   await userEvent.press(screen.getByText('Start a new booking'));
   await waitFor(() => expect(screen).toHavePathname('/'));
   await screen.findByText('Travel Comprehensive');
-  const pnr = mockApi.fetchOffer.mock.calls[0][1];
+  const pnr = mockApi.fetchOffer.mock.calls[0][0].bookingReference;
   expect(pnr).not.toBe('ABC234');
   expect(screen.getByText(`Your trip · Booking ${pnr}`)).toBeOnTheScreen();
 });

@@ -26,14 +26,14 @@ const renderApp = () =>
   renderRouter({ _layout: RootLayout, index: CheckoutScreen, confirmation: ConfirmationScreen }, { initialUrl: '/' });
 
 /** The PNR the screen created and sent with its first offer request. */
-const pnr = () => mockApi.fetchOffer.mock.calls[0][1];
+const pnr = () => mockApi.fetchOffer.mock.calls[0][0].bookingReference;
 
 const payButton = () => screen.getByRole('button', { name: /^Pay / });
 
 beforeEach(() => {
   checkoutStore.resetSession();
   jest.clearAllMocks();
-  mockApi.fetchOffer.mockImplementation(async (marketId) => offerExchange(marketId));
+  mockApi.fetchOffer.mockImplementation(async ({ marketId }) => offerExchange(marketId));
   mockApi.confirmProtection.mockResolvedValue(
     exchange({ label: 'Confirm offer', response: { status: 200, body: booking() } }),
   );
@@ -47,7 +47,7 @@ describe('loading the checkout', () => {
     await renderApp();
     await screen.findByText('Travel Comprehensive');
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
-    expect(mockApi.fetchOffer).toHaveBeenCalledWith('NL', expect.any(String), undefined, expect.any(AbortSignal));
+    expect(mockApi.fetchOffer).toHaveBeenCalledWith({ marketId: 'NL', tripId: 'NYC', bookingReference: expect.any(String), simulate: undefined }, expect.any(AbortSignal));
     expect(isBookingReference(pnr())).toBe(true);
     expect(screen.getByText(`Your trip · Booking ${pnr()}`)).toBeOnTheScreen();
   });
@@ -73,7 +73,7 @@ describe('loading the checkout', () => {
   });
 
   test('labels mock mode in the header and footnote', async () => {
-    mockApi.fetchOffer.mockImplementation(async (marketId) => offerExchange(marketId, { source: 'mock' }));
+    mockApi.fetchOffer.mockImplementation(async ({ marketId }) => offerExchange(marketId, { source: 'mock' }));
     await renderApp();
     expect(await screen.findByText('MOCK DATA')).toBeOnTheScreen();
     expect(screen.getByText(/currently mock mode: no sandbox credentials configured/)).toBeOnTheScreen();
@@ -287,7 +287,7 @@ describe('switching market', () => {
     await userEvent.press(screen.getByText('United Kingdom · GBP'));
 
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
-    expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('GB', pnr(), undefined, expect.any(AbortSignal));
+    expect(mockApi.fetchOffer).toHaveBeenLastCalledWith({ marketId: 'GB', tripId: 'NYC', bookingReference: pnr(), simulate: undefined }, expect.any(AbortSignal));
     expect(screen.getByRole('button', { name: 'Pay £1,124.00' })).toBeOnTheScreen();
   });
 
@@ -300,7 +300,7 @@ describe('switching market', () => {
     await userEvent.press(screen.getByText('United Kingdom · GBP'));
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(2);
-    expect(mockApi.fetchOffer.mock.calls[1][0]).toBe('GB');
+    expect(mockApi.fetchOffer.mock.calls[1][0].marketId).toBe('GB');
   });
 
   test('hides an offer priced in a different currency from the market', async () => {
@@ -329,7 +329,7 @@ describe('switching market', () => {
     await renderApp();
     await waitFor(() => expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1));
     await userEvent.press(await screen.findByText('United Kingdom · GBP'));
-    expect(mockApi.fetchOffer.mock.calls[0][3]?.aborted).toBe(true); // the NL request is cancelled
+    expect(mockApi.fetchOffer.mock.calls[0][1]?.aborted).toBe(true); // the NL request is cancelled
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
 
     await act(async () => resolveNl(offerExchange('NL')));
@@ -361,18 +361,81 @@ test('ignores a late failure for the market the traveller has left', async () =>
   expect(screen.queryByText(/our server did not respond/)).toBeNull();
 });
 
+describe('switching trip', () => {
+  test('requests a new offer for the trip and shows its flights, travellers and fare', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(screen.getByText('Barcelona · one-way · 1 adult'));
+
+    await waitFor(() =>
+      expect(mockApi.fetchOffer).toHaveBeenLastCalledWith(
+        { marketId: 'NL', tripId: 'BCN', bookingReference: pnr(), simulate: undefined },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(await screen.findByText('Travel Comprehensive')).toBeOnTheScreen();
+    expect(screen.getByText('One-way')).toBeOnTheScreen();
+    expect(screen.getByText('Lars Bakker')).toBeOnTheScreen();
+    expect(screen.getByText('Flights (1 passenger, incl. taxes)')).toBeOnTheScreen();
+    // The previous choice is cleared: Pay shows the new fare only.
+    expect(screen.getByRole('button', { name: /^Pay €\s?139,00$/ })).toBeOnTheScreen();
+  });
+
+  test('confirms the policy for the chosen trip and shows its flights on the confirmation', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('Dubai · 2 adults, 1 child'));
+    await waitFor(() => expect(mockApi.fetchOffer.mock.lastCall?.[0].tripId).toBe('DXB'));
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    expect(mockApi.confirmProtection.mock.calls[0][0].tripId).toBe('DXB');
+    expect(screen.getByText('KL427 / KL428')).toBeOnTheScreen();
+    expect(screen.getByText('XCover sends the policy documents to emma.jansen@example.com.')).toBeOnTheScreen();
+  });
+
+  test('a trip XCover rejects (seniors) hides the offer; the flights still sell, with a demo note', async () => {
+    mockApi.fetchOffer.mockImplementation(async ({ tripId, marketId }) =>
+      tripId === 'LIS'
+        ? exchange({
+            ok: false,
+            error: 'HTTP 422',
+            response: { status: 422, body: { errors: [{ details: ['Policy does not cover seniors.'] }] } },
+          }) as never
+        : offerExchange(marketId),
+    );
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('Lisbon · 2 seniors'));
+    expect(await screen.findByText(/^Offer hidden \(XCover returned HTTP 422\)/)).toBeOnTheScreen();
+    expect(screen.queryByText('Travel Comprehensive')).toBeNull();
+
+    await userEvent.press(payButton());
+    expect(await screen.findByText('Booking confirmed', {}, PAYMENT)).toBeOnTheScreen();
+    expect(screen.getByText('KL1691 / KL1692')).toBeOnTheScreen();
+    expect(screen.getByText(/^Create offer failed: XCover returned HTTP 422/)).toBeOnTheScreen();
+  });
+
+  test('pressing the current trip does not refetch', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('New York · 2 adults'));
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('demo fault controls', () => {
   test('an offer fault refetches the offer with the fault', async () => {
     await renderApp();
     await screen.findByText('Travel Comprehensive');
     await userEvent.press(screen.getByText('Offer times out'));
     await waitFor(() =>
-      expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('NL', pnr(), 'offer-timeout', expect.any(AbortSignal)),
+      expect(mockApi.fetchOffer).toHaveBeenLastCalledWith({ marketId: 'NL', tripId: 'NYC', bookingReference: pnr(), simulate: 'offer-timeout' }, expect.any(AbortSignal)),
     );
 
     await userEvent.press(screen.getByText('Normal'));
     await waitFor(() =>
-      expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('NL', pnr(), undefined, expect.any(AbortSignal)),
+      expect(mockApi.fetchOffer).toHaveBeenLastCalledWith({ marketId: 'NL', tripId: 'NYC', bookingReference: pnr(), simulate: undefined }, expect.any(AbortSignal)),
     );
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(3);
   });

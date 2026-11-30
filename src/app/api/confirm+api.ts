@@ -1,4 +1,4 @@
-import { isBookingReference, isMarketId } from '@/lib/booking/itinerary';
+import { isBookingReference, isMarketId, isTripId } from '@/lib/booking/itinerary';
 import { confirm } from '@/lib/xcover/service';
 import { isUuid } from '@/lib/validation';
 import { isFault } from '@/lib/xcover/simulate';
@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   const valid =
     isMarketId(body?.marketId) &&
     isBookingReference(body?.bookingReference) &&
+    (body?.tripId === undefined || isTripId(body.tripId)) &&
     isUuid(body?.offerId) &&
     Array.isArray(body?.quoteIds) &&
     body.quoteIds.length > 0 &&
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
   const exchange = await confirm({
     marketId: body.marketId,
     bookingReference: body.bookingReference,
+    tripId: body.tripId,
     offerId: body.offerId,
     quoteIds: body.quoteIds,
     idempotencyKey: body.idempotencyKey,

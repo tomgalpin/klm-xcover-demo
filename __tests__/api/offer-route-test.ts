@@ -37,6 +37,12 @@ describe('POST /api/offer', () => {
     expect((exchange.request.body as { context: { trip: { total_cost: number } } }).context.trip.total_cost).toBe(1298);
   });
 
+  test('prices the chosen sample trip from the server-held itinerary', async () => {
+    const exchange = await exchangeOf(await post({ marketId: 'NL', bookingReference: 'ABC234', tripId: 'BCN' }));
+    const body = exchange.request.body as { context: { trip: { total_cost: number; is_return: boolean } } };
+    expect(body.context.trip).toMatchObject({ total_cost: 139, is_return: false });
+  });
+
   test('applies a valid demo fault', async () => {
     const exchange = await exchangeOf(await post({ marketId: 'GB', bookingReference: 'ABC234', simulate: 'offer-down' }));
     expect(exchange.simulated).toBe('offer-down');
@@ -60,6 +66,7 @@ describe('POST /api/offer', () => {
     ['a missing market', { bookingReference: 'ABC234' }],
     ['a malformed PNR', { marketId: 'NL', bookingReference: 'abc' }],
     ['a missing PNR', { marketId: 'NL' }],
+    ['an unknown trip', { marketId: 'NL', bookingReference: 'ABC234', tripId: 'PAR' }],
     ['invalid JSON', '{not json'],
   ])('rejects %s with 400', async (_label, body) => {
     const res = await post(body);

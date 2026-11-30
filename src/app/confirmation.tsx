@@ -7,7 +7,7 @@ import { CheckoutHeader } from '@/components/checkout/header';
 import { DemoNote } from '@/components/checkout/demo-note';
 import { Button, Card } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
-import { MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
+import { itineraryFor, MARKETS } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
 import { formatMoney } from '@/lib/format';
 
@@ -19,6 +19,7 @@ function startOver() {
 function ProtectionResult({ result }: { result: CheckoutResult }) {
   const market = MARKETS[result.marketId];
   const { protection } = result;
+  const leadEmail = itineraryFor(result.bookingReference, result.tripId).travellers[0].email;
 
   switch (protection.status) {
     case 'confirmed': {
@@ -30,7 +31,7 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
           <Row label="Status" value={booking.status} />
           <Row label="Premium" value={formatMoney(booking.total_price ?? protection.price, market)} />
           <Text style={styles.muted}>
-            XCover sends the policy documents to {SAMPLE_ITINERARY.travellers[0].email}.
+            XCover sends the policy documents to {leadEmail}.
           </Text>
           {booking.pds_url ? (
             <Text style={styles.link} onPress={() => Linking.openURL(booking.pds_url!)}>
@@ -77,6 +78,11 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
   }
 }
 
+function flightNumbers(result: CheckoutResult): string {
+  const { outbound, inbound } = itineraryFor(result.bookingReference, result.tripId);
+  return inbound ? `${outbound.flightNumber} / ${inbound.flightNumber}` : outbound.flightNumber;
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -102,10 +108,7 @@ export default function ConfirmationScreen() {
             <>
               <Card title="Booking confirmed">
                 <Row label="Booking reference" value={result.bookingReference} />
-                <Row
-                  label="Flights"
-                  value={`${SAMPLE_ITINERARY.outbound.flightNumber} / ${SAMPLE_ITINERARY.inbound.flightNumber}`}
-                />
+                <Row label="Flights" value={flightNumbers(result)} />
                 <Row label="Payment reference (Adyen)" value={result.paymentReference} />
                 <Row label="Total paid" value={formatMoney(result.fareTotal + insurancePaid, market)} />
               </Card>

@@ -16,7 +16,8 @@ export function buildCreateOfferRequest(
   market: Market,
   schema?: string,
 ): CreateOfferRequest {
-  const segments = [itinerary.outbound, itinerary.inbound];
+  const segments = itinerary.inbound ? [itinerary.outbound, itinerary.inbound] : [itinerary.outbound];
+  const count = (type: string) => itinerary.travellers.filter((t) => t.type === type).length;
   return {
     ...(schema ? { schema } : {}),
     customer: {
@@ -29,11 +30,11 @@ export function buildCreateOfferRequest(
     context: {
       trip: {
         start_date: itinerary.outbound.departure,
-        end_date: itinerary.inbound.arrival,
-        is_return: true,
+        end_date: (itinerary.inbound ?? itinerary.outbound).arrival,
+        is_return: Boolean(itinerary.inbound),
         departure_country: itinerary.outbound.from.country,
         destination_country: itinerary.outbound.to.country,
-        total_cost: market.fareTotal, // ticket price for all passengers, in customer.currency
+        total_cost: itinerary.fares[market.id], // ticket price for all passengers, in customer.currency
       },
       booking: {
         reservation_number: itinerary.bookingReference, // PNR from the PSS
@@ -45,10 +46,10 @@ export function buildCreateOfferRequest(
         arrival_country: segment.to.country,
       })),
       travellers: {
-        adults: itinerary.travellers.length,
-        children: 0,
-        infants: 0,
-        seniors: 0,
+        adults: count('adult'),
+        children: count('child'),
+        infants: count('infant'),
+        seniors: count('senior'),
       },
     },
     partner: {

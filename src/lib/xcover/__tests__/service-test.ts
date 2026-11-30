@@ -85,6 +85,12 @@ describe('buildConfirmRequest', () => {
     expect(body).not.toHaveProperty('payment_details');
   });
 
+  test('insures the chosen trip\'s travellers, including children', () => {
+    const body = buildConfirmRequest({ ...confirmInput, tripId: 'DXB' });
+    expect(body.quotes[0].insured?.map((t) => t.first_name)).toEqual(['Emma', 'Thomas', 'Noah']);
+    expect(body.policyholder.email).toBe('emma.jansen@example.com');
+  });
+
   test('sends an empty email when the lead traveller has none', () => {
     const itinerary = itineraryFor('ABC234');
     itinerary.travellers = [{ ...itinerary.travellers[1] }];

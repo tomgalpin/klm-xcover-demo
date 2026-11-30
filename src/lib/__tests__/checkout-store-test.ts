@@ -9,6 +9,7 @@ import { checkoutStore, useCheckoutState, type CheckoutResult } from '../checkou
 
 const result: CheckoutResult = {
   marketId: 'NL',
+  tripId: 'NYC',
   bookingReference: 'ABC234',
   paymentReference: 'PSP123',
   fareTotal: 1298,

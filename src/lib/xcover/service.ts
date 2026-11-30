@@ -3,7 +3,7 @@
  * Calls the live API when credentials are configured, otherwise labelled mock mode.
  */
 
-import { itineraryFor, MARKETS, SAMPLE_ITINERARY, type Itinerary, type MarketId } from '../booking/itinerary.ts';
+import { itineraryFor, MARKETS, SAMPLE_ITINERARY, type Itinerary, type MarketId, type TripId } from '../booking/itinerary.ts';
 import { confirmOffer, createOffer, optOutOffer } from './client.ts';
 import { readConfig } from './config.ts';
 import { mockConfirmOffer, mockCreateOffer, mockOptOut } from './mock.ts';
@@ -16,6 +16,8 @@ export type ConfirmInput = {
   marketId: MarketId;
   /** The PNR. XCover allows one policy per PNR. */
   bookingReference: string;
+  /** Which sample trip (New York by default); sets the travellers to insure. */
+  tripId?: TripId;
   offerId: string;
   /** The quote ids the traveller chose. */
   quoteIds: string[];
@@ -65,7 +67,7 @@ export function getOffer(
  */
 export function buildConfirmRequest(
   input: ConfirmInput,
-  itinerary: Itinerary = itineraryFor(input.bookingReference),
+  itinerary: Itinerary = itineraryFor(input.bookingReference, input.tripId),
 ): ConfirmOfferRequest {
   const market = MARKETS[input.marketId];
   const [lead] = itinerary.travellers;
