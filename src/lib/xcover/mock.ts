@@ -65,14 +65,14 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
 
   const currency = body.customer.currency;
   const prices = PRICES[currency] ?? PRICES.EUR;
-  const context = body.context as { trip_start_date?: string; trip_end_date?: string };
+  const { trip } = body.context as { trip?: { start_date?: string; end_date?: string } };
   const product = (key: 'comprehensive' | 'cancellation') => ({
     id: randomId(),
     product_config_id: `mock-${key}`,
     type: 'xcover-product',
     details: {
-      start_date: context.trip_start_date,
-      end_date: context.trip_end_date,
+      start_date: trip?.start_date,
+      end_date: trip?.end_date,
       pds_url: 'https://www.xcover.com/en/pds/mock',
       finance: {
         price: { total_amount: prices[key], total_amount_formatted: formatMoney(prices[key], currency) },

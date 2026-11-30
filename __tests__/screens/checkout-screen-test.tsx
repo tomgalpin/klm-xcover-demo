@@ -1,0 +1,374 @@
+import { userEvent } from '@testing-library/react-native';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import RootLayout from '@/app/_layout';
+import ConfirmationScreen from '@/app/confirmation';
+import CheckoutScreen from '@/app/index';
+import * as api from '@/lib/api';
+import { isBookingReference } from '@/lib/booking/itinerary';
+import { checkoutStore } from '@/lib/checkout-store';
+import { isUuid } from '@/lib/validation';
+import type { BookingResponse } from '@/lib/xcover/types';
+import { booking, exchange, liveOffer, offerExchange } from '@/test-utils/fixtures';
+
+jest.mock('@/lib/api', () => ({
+  fetchOffer: jest.fn(),
+  confirmProtection: jest.fn(),
+  declineProtection: jest.fn(),
+}));
+const mockApi = jest.mocked(api);
+
+const NL_PRODUCT_ID = liveOffer('NL').products[0].id;
+const NL_OFFER_ID = liveOffer('NL').id;
+const PAYMENT = { timeout: 3000 }; // the simulated Adyen authorisation takes 700ms
+
+const renderApp = () =>
+  renderRouter({ _layout: RootLayout, index: CheckoutScreen, confirmation: ConfirmationScreen }, { initialUrl: '/' });
+
+/** The PNR the screen created and sent with its first offer request. */
+const pnr = () => mockApi.fetchOffer.mock.calls[0][1];
+
+const payButton = () => screen.getByRole('button', { name: /^Pay / });
+
+beforeEach(() => {
+  checkoutStore.resetSession();
+  jest.clearAllMocks();
+  mockApi.fetchOffer.mockImplementation(async (marketId) => offerExchange(marketId));
+  mockApi.confirmProtection.mockResolvedValue(
+    exchange({ label: 'Confirm offer', response: { status: 200, body: booking() } }),
+  );
+  mockApi.declineProtection.mockResolvedValue(
+    exchange({ label: 'Opt out', response: { status: 204, body: null } }),
+  );
+});
+
+describe('loading the checkout', () => {
+  test('creates a PNR on the client and requests the NL offer for it', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
+    expect(mockApi.fetchOffer).toHaveBeenCalledWith('NL', expect.any(String), undefined);
+    expect(isBookingReference(pnr())).toBe(true);
+    expect(screen.getByText(`Your trip · Booking ${pnr()}`)).toBeOnTheScreen();
+  });
+
+  test('shows the live offer, the LIVE badge, the presenter note and the logged call', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    expect(screen.getByText('XCOVER SANDBOX · LIVE')).toBeOnTheScreen();
+    expect(screen.getByText('€ 162,22')).toBeOnTheScreen();
+    expect(screen.getByText('Offer shown · XCover answered in 210 ms.')).toBeOnTheScreen();
+    expect(screen.getByText('▾ API inspector · XCover calls (1)')).toBeOnTheScreen();
+  });
+
+  test('disables Pay until the offer has loaded', async () => {
+    let resolveOffer!: (value: ReturnType<typeof offerExchange>) => void;
+    mockApi.fetchOffer.mockImplementation(() => new Promise((resolve) => (resolveOffer = resolve)));
+    await renderApp();
+    expect(await screen.findByText('Finding cover for your trip…')).toBeOnTheScreen();
+    expect(payButton()).toBeDisabled();
+    await act(async () => resolveOffer(offerExchange('NL')));
+    await waitFor(() => expect(payButton()).toBeEnabled());
+  });
+
+  test('labels mock mode in the header and footnote', async () => {
+    mockApi.fetchOffer.mockImplementation(async (marketId) => offerExchange(marketId, { source: 'mock' }));
+    await renderApp();
+    expect(await screen.findByText('MOCK DATA')).toBeOnTheScreen();
+    expect(screen.getByText(/currently mock mode: no sandbox credentials configured/)).toBeOnTheScreen();
+  });
+});
+
+describe('opting in', () => {
+  test('payment is blocked until the traveller chooses', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(payButton());
+    expect(screen.getByText('Please complete this selection to continue')).toBeOnTheScreen();
+    expect(mockApi.confirmProtection).not.toHaveBeenCalled();
+    expect(screen).toHavePathname('/');
+
+    await userEvent.press(screen.getByText('Travel Comprehensive'));
+    expect(screen.queryByText('Please complete this selection to continue')).toBeNull();
+  });
+
+  test('adds the premium to the total', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    expect(screen.getByRole('button', { name: 'Pay € 1.460,22' })).toBeOnTheScreen();
+    expect(screen.getByText('€ 1.460,22')).toBeOnTheScreen(); // price summary total
+  });
+
+  test('pays, confirms the policy after payment, and shows the confirmation', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+
+    expect(await screen.findByText('✓ Your trip is protected', {}, PAYMENT)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/confirmation');
+    expect(mockApi.confirmProtection).toHaveBeenCalledTimes(1);
+    const input = mockApi.confirmProtection.mock.calls[0][0];
+    expect(input).toMatchObject({
+      marketId: 'NL',
+      bookingReference: pnr(),
+      offerId: NL_OFFER_ID,
+      quoteIds: [NL_PRODUCT_ID],
+      totalPrice: 162.22,
+      simulate: undefined,
+    });
+    expect(isUuid(input.idempotencyKey)).toBe(true);
+    expect(input.paymentReference).toMatch(/^PSP[A-Z0-9]+$/);
+    expect(screen.getByText('WFW2V-82ZZK-INS')).toBeOnTheScreen();
+    expect(screen.getByText('€ 1.460,22')).toBeOnTheScreen(); // total paid
+    expect(screen.getByText('▾ API inspector · XCover calls (2)')).toBeOnTheScreen();
+  });
+
+  test('a double-tap on Pay confirms only once', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    const button = payButton();
+    // The second tap lands while the first payment is still being authorised (700ms).
+    await userEvent.press(button);
+    await userEvent.press(button);
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    expect(mockApi.confirmProtection).toHaveBeenCalledTimes(1);
+  });
+
+  test('two taps in the same render (before the button can disable) still confirm only once', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    const { onClick } = payButton().props as { onClick: (event: unknown) => void };
+    const tap = { nativeEvent: {}, persist: () => {} };
+    // Both presses run synchronously, before React re-renders the disabled button,
+    // so only the synchronous guard in pay() can stop the second one.
+    await act(async () => {
+      onClick(tap);
+      onClick(tap);
+    });
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    expect(mockApi.confirmProtection).toHaveBeenCalledTimes(1);
+  });
+
+  test('if confirm fails, the flights are still booked and the traveller is not charged for cover', async () => {
+    mockApi.confirmProtection.mockResolvedValue(
+      exchange<BookingResponse>({
+        label: 'Confirm offer',
+        ok: false,
+        error: 'HTTP 503',
+        response: { status: 503, body: {} as BookingResponse },
+      }),
+    );
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+
+    expect(await screen.findByText('Protection could not be added', {}, PAYMENT)).toBeOnTheScreen();
+    expect(screen.getByText('Booking confirmed')).toBeOnTheScreen();
+    expect(screen.getByText('€ 1.298,00')).toBeOnTheScreen(); // flights only
+    expect(screen.getByText('Technical details are in the API inspector below.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Reason: HTTP/)).toBeNull();
+  });
+
+  test('if our server cannot be reached at confirm, the booking still completes', async () => {
+    mockApi.confirmProtection.mockRejectedValue(new Error('Network request failed'));
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    expect(await screen.findByText('Protection could not be added', {}, PAYMENT)).toBeOnTheScreen();
+  });
+
+  test('a failed confirm without an error message is still reported as failed', async () => {
+    mockApi.confirmProtection.mockResolvedValue(
+      exchange<BookingResponse>({ ok: true, response: { status: 200, body: {} as BookingResponse } }),
+    );
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    expect(await screen.findByText('Protection could not be added', {}, PAYMENT)).toBeOnTheScreen();
+  });
+});
+
+describe('declining', () => {
+  test('records the decline with XCover and confirms the flights only', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel without protection'));
+    expect(screen.getByText(/^Are you sure\? Without protection, your €\s?1\.298,00 trip/)).toBeOnTheScreen();
+    await userEvent.press(payButton());
+
+    expect(await screen.findByText('You chose to travel without protection.', {}, PAYMENT)).toBeOnTheScreen();
+    expect(mockApi.declineProtection).toHaveBeenCalledWith(NL_OFFER_ID);
+    expect(mockApi.confirmProtection).not.toHaveBeenCalled();
+  });
+
+  test('a failed opt-out call never affects the booking', async () => {
+    mockApi.declineProtection.mockRejectedValue(new Error('down'));
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel without protection'));
+    await userEvent.press(payButton());
+    expect(await screen.findByText('You chose to travel without protection.', {}, PAYMENT)).toBeOnTheScreen();
+  });
+});
+
+describe('when no offer is available, checkout continues without insurance', () => {
+  test.each([
+    [
+      'XCover returns an error',
+      exchange({ ok: false, error: 'HTTP 503', response: { status: 503, body: {} } }),
+      'Offer hidden (XCover returned HTTP 503). The traveller can still pay for their flights.',
+    ],
+    [
+      'XCover times out',
+      exchange({ ok: false, error: 'Timed out after 1500ms', response: null }),
+      'Offer hidden (Timed out after 1500ms). The traveller can still pay for their flights.',
+    ],
+    [
+      'XCover fails without a message',
+      exchange({ ok: false, error: undefined, response: null }),
+      'Offer hidden (no response). The traveller can still pay for their flights.',
+    ],
+    [
+      'the offer has no products',
+      exchange({ response: { status: 200, body: { ...liveOffer('NL'), products: [] } } }),
+      'Offer hidden (no products for this trip). The traveller can still pay for their flights.',
+    ],
+  ])('%s', async (_label, reply, note) => {
+    mockApi.fetchOffer.mockResolvedValue(reply as never);
+    await renderApp();
+    expect(await screen.findByText(note)).toBeOnTheScreen();
+    expect(screen.queryByText('Travel Comprehensive')).toBeNull();
+
+    await userEvent.press(screen.getByRole('button', { name: 'Pay € 1.298,00' }));
+    expect(await screen.findByText('Booking confirmed', {}, PAYMENT)).toBeOnTheScreen();
+    // No protection outcome is shown (the API inspector may still show XCover's raw response).
+    for (const outcome of ['✓ Your trip is protected', 'Protection could not be added', 'Travel protection']) {
+      expect(screen.queryByText(outcome)).toBeNull();
+    }
+    expect(mockApi.confirmProtection).not.toHaveBeenCalled();
+    expect(mockApi.declineProtection).not.toHaveBeenCalled();
+  });
+
+  test('our own server does not respond', async () => {
+    mockApi.fetchOffer.mockRejectedValue(new Error('Network request failed'));
+    await renderApp();
+    expect(
+      await screen.findByText('Offer hidden (our server did not respond). The traveller can still pay for their flights.'),
+    ).toBeOnTheScreen();
+    expect(payButton()).toBeEnabled();
+  });
+});
+
+describe('switching market', () => {
+  test('requests a new offer in the market currency and clears the previous choice', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+
+    expect(await screen.findByText('£165.41')).toBeOnTheScreen();
+    expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('GB', pnr(), undefined);
+    expect(screen.getByRole('button', { name: 'Pay £1,124.00' })).toBeOnTheScreen();
+  });
+
+  test('pressing the current market does not refetch', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('Netherlands · EUR'));
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
+  });
+
+  test('ignores a late answer for the market the traveller has left', async () => {
+    let resolveNl!: (value: ReturnType<typeof offerExchange>) => void;
+    mockApi.fetchOffer.mockImplementationOnce(() => new Promise((resolve) => (resolveNl = resolve)));
+    await renderApp();
+    await userEvent.press(await screen.findByText('United Kingdom · GBP'));
+    expect(await screen.findByText('£165.41')).toBeOnTheScreen();
+
+    await act(async () => resolveNl(offerExchange('NL')));
+    expect(screen.queryByText('€ 162,22')).toBeNull();
+    expect(screen.getByText('£165.41')).toBeOnTheScreen();
+  });
+});
+
+test('a product without content still shows a generic title and price line', async () => {
+  mockApi.fetchOffer.mockImplementation(async () => {
+    const reply = offerExchange('NL');
+    reply.response!.body.content!.products = [];
+    return reply;
+  });
+  await renderApp();
+  await userEvent.press(await screen.findByText('Option 1'));
+  expect(screen.getByText('Travel protection')).toBeOnTheScreen(); // price summary line
+});
+
+test('ignores a late failure for the market the traveller has left', async () => {
+  let rejectNl!: (error: Error) => void;
+  mockApi.fetchOffer.mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectNl = reject)));
+  await renderApp();
+  await userEvent.press(await screen.findByText('United Kingdom · GBP'));
+  expect(await screen.findByText('£165.41')).toBeOnTheScreen();
+  await act(async () => rejectNl(new Error('late')));
+  expect(screen.getByText('£165.41')).toBeOnTheScreen();
+  expect(screen.queryByText(/our server did not respond/)).toBeNull();
+});
+
+describe('demo fault controls', () => {
+  test('an offer fault refetches the offer with the fault', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('Offer times out'));
+    await waitFor(() => expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('NL', pnr(), 'offer-timeout'));
+
+    await userEvent.press(screen.getByText('Normal'));
+    await waitFor(() => expect(mockApi.fetchOffer).toHaveBeenLastCalledWith('NL', pnr(), undefined));
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(3);
+  });
+
+  test('"Confirm fails" applies at payment without refetching the offer', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(screen.getByText('Confirm fails'));
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
+    // The traveller's choice survives switching the fault.
+    expect(screen.getByRole('button', { name: /^Pay €\s?1\.460,22$/ })).toBeOnTheScreen();
+
+    await userEvent.press(payButton());
+    await waitFor(() => expect(mockApi.confirmProtection).toHaveBeenCalled(), PAYMENT);
+    expect(mockApi.confirmProtection.mock.calls[0][0].simulate).toBe('confirm-down');
+  });
+
+  test('pressing the active fault again does nothing', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByText('Normal'));
+    expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
+  });
+
+  test('controls and market switch are locked while paying', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    expect(screen.getByRole('button', { name: 'Processing payment…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'United Kingdom · GBP' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Offer API down' })).toBeDisabled();
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+  });
+});
+
+describe('starting a new booking', () => {
+  test('creates a new PNR (one policy per PNR) with a new idempotency key', async () => {
+    await renderApp();
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    const first = mockApi.confirmProtection.mock.calls[0][0];
+
+    await userEvent.press(screen.getByText('Start a new booking'));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    await userEvent.press(await screen.findByText('Travel Comprehensive'));
+    await userEvent.press(payButton());
+    await screen.findByText('✓ Your trip is protected', {}, PAYMENT);
+    const second = mockApi.confirmProtection.mock.calls[1][0];
+
+    expect(second.bookingReference).not.toBe(first.bookingReference);
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
+  });
+});

@@ -44,3 +44,6 @@ example
 
 # secrets: XCover credentials live in .env.local (never commit)
 .env
+
+# test coverage reports
+coverage/

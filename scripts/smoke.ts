@@ -6,10 +6,7 @@ import { readConfig } from '../src/lib/xcover/config.ts';
 import { buildCreateOfferRequest } from '../src/lib/xcover/travel-context.ts';
 
 const config = readConfig();
-if (!config) {
-  console.error('Missing XCOVER_* env vars (expected in .env.local)');
-  process.exit(1);
-}
+if (!config) throw new Error('Missing XCOVER_* env vars (expected in .env.local)');
 const marketId = (process.argv[2] ?? 'NL') as MarketId;
 const body = buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS[marketId], config.schema);
 const exchange = await createOffer(config, body, { timeoutMs: 10000 });

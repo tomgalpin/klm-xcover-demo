@@ -48,6 +48,10 @@ export const checkoutStore = {
   reset() {
     setState({ result: null, bookingReference: newBookingReference() });
   },
+  /** Back to the initial state of a fresh app session (no booking, empty call log). */
+  resetSession() {
+    setState({ bookingReference: null, exchanges: [], result: null });
+  },
 };
 
 export function useCheckoutState(): State {

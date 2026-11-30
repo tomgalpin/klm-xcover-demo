@@ -95,9 +95,12 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     if (next?.startsWith('offer') || fault?.startsWith('offer')) resetOffer();
   }
 
+  // Only offer faults change the offer. Depending on `fault` itself would refetch on
+  // "Confirm fails" and replace the offer the traveller had already chosen from.
+  const offerFault = fault === 'offer-timeout' || fault === 'offer-down' ? fault : undefined;
+
   useEffect(() => {
     let cancelled = false;
-    const offerFault = fault === 'offer-timeout' || fault === 'offer-down' ? fault : undefined;
     fetchOffer(marketId, bookingReference, offerFault)
       .then((exchange) => {
         if (cancelled) return;
@@ -122,7 +125,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     return () => {
       cancelled = true;
     };
-  }, [marketId, bookingReference, fault]);
+  }, [marketId, bookingReference, offerFault]);
 
   const offer = offerState.status === 'ready' ? offerState.offer : null;
   const productIndex = offer ? offer.products.findIndex((p) => p.id === selection) : -1;

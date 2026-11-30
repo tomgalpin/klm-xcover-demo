@@ -102,7 +102,9 @@ async function call<T>(config: XCoverConfig, options: CallOptions): Promise<ApiE
         timestamp: new Date(started).toISOString(),
       };
     } catch (err) {
-      const isTimeout = err instanceof DOMException && err.name === 'TimeoutError';
+      // Check the name, not `instanceof DOMException`: the error can come from another realm
+      // (runtime polyfills, workers), where instanceof is false and a timeout would be retried.
+      const isTimeout = (err as { name?: unknown } | null)?.name === 'TimeoutError';
       lastError = isTimeout ? `Timed out after ${timeoutMs}ms` : String(err);
       // Timeouts are not retried: the caller decides (e.g. checkout falls back to no offer).
       if (isTimeout || attempts > retries) break;
