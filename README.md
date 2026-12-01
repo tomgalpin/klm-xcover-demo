@@ -166,6 +166,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           │     │     └── offer-NL.json
 │           │     ├── client.ts              => API client: timeouts, retries, idempotency, redaction; never throws
 │           │     ├── config.ts              => reads XCOVER_* env vars; null means mock mode
+│           │     ├── endpoints.ts           => XCover API paths (partner code and offer id URL-encoded)
 │           │     ├── mock.ts                => mock responses when there are no credentials
 │           │     ├── offer.ts               => reads an offer: content per product, formatted price
 │           │     ├── service.ts             => offer / confirm / opt-out, live or mock, with demo faults
@@ -173,6 +174,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           │     ├── simulate.ts            => demo faults injected beneath the real client
 │           │     ├── travel-context.ts      => itinerary → create-offer request (no personal data)
 │           │     └── types.ts               => XCover request / response types
+│           ├── api-routes.ts                => our API route URLs (/api/offer, /api/confirm, /api/opt-out)
 │           ├── api.ts                       => app → our API routes (never XCover directly)
 │           ├── checkout-store.ts            => shared state: PNR, call log, checkout result
 │           ├── demo-note.ts                 => wording for the demo note, built from the real response
@@ -198,13 +200,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 381 tests, about 10 seconds
+npm test                 # 384 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**381 tests in 42 suites. Coverage: 100% of statements, branches, functions and lines.**
+**384 tests in 43 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|

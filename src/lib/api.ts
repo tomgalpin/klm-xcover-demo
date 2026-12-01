@@ -1,5 +1,6 @@
 /** Client-side calls to our own API routes. The app never calls XCover directly. */
 
+import { API_ROUTES } from './api-routes';
 import type { MarketId, TripId } from './booking/itinerary';
 import type { Fault } from './xcover/simulate';
 import type { ApiExchange, BookingResponse, OfferResponse } from './xcover/types';
@@ -43,7 +44,7 @@ export type OfferRequest = { marketId: MarketId; tripId: TripId; bookingReferenc
 
 /** Gets the offer for this booking; `signal` cancels it. */
 export function fetchOffer(request: OfferRequest, signal?: AbortSignal) {
-  return post<OfferResponse>('/api/offer', request, API_TIMEOUTS.offer, signal);
+  return post<OfferResponse>(API_ROUTES.offer, request, API_TIMEOUTS.offer, signal);
 }
 
 /** Confirms the chosen cover after payment. */
@@ -58,10 +59,10 @@ export function confirmProtection(input: {
   totalPrice: number;
   simulate?: Fault;
 }) {
-  return post<BookingResponse>('/api/confirm', input, API_TIMEOUTS.confirm);
+  return post<BookingResponse>(API_ROUTES.confirm, input, API_TIMEOUTS.confirm);
 }
 
 /** Records that the traveller declined the offer. */
 export function declineProtection(offerId: string) {
-  return post<null>('/api/opt-out', { offerId }, API_TIMEOUTS.optOut);
+  return post<null>(API_ROUTES.optOut, { offerId }, API_TIMEOUTS.optOut);
 }

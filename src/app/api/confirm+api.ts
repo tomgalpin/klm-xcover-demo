@@ -22,12 +22,14 @@ export async function POST(request: Request) {
     isUuid(body?.idempotencyKey) &&
     typeof body?.paymentReference === 'string' &&
     typeof body?.totalPrice === 'number';
+
   if (!valid) {
     return Response.json(
       { error: 'Expected marketId, bookingReference, offerId (UUID), quoteIds[] (UUIDs), idempotencyKey (UUID), paymentReference, totalPrice' },
       { status: 400 },
     );
   }
+
   const fault = isFault(body.simulate) ? body.simulate : undefined;
   const exchange = await confirm({
     marketId: body.marketId,
@@ -39,5 +41,6 @@ export async function POST(request: Request) {
     paymentReference: body.paymentReference,
     totalPrice: body.totalPrice,
   }, undefined, fault);
+  
   return Response.json({ exchange });
 }

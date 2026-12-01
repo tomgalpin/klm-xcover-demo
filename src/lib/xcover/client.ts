@@ -4,6 +4,7 @@
  * latency) that the API inspector can show safely.
  */
 
+import { XCOVER_ENDPOINTS } from './endpoints.ts';
 import { authHeaders } from './sign.ts';
 import type {
   ApiExchange,
@@ -34,19 +35,23 @@ type CallOptions = {
 };
 
 const RETRYABLE = new Set([423, 429, 502, 503, 504]);
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Masks the API key and drops the signature so headers are safe to show in the UI. */
 export function redactHeaders(headers: Record<string, string>): Record<string, string> {
   const redacted = { ...headers };
   const key = redacted['X-Api-Key'];
+
   if (key) redacted['X-Api-Key'] = `••••${key.slice(-4)}`;
+
   if (redacted.Authorization) {
     redacted.Authorization = redacted.Authorization.replace(
       /keyId="[^"]*"/,
       `keyId="${redacted['X-Api-Key'] ?? '••••'}"`,
     ).replace(/signature="[^"]*"/, 'signature="[redacted]"');
   }
+  
   return redacted;
 }
 
@@ -140,7 +145,7 @@ export function createOffer(config: XCoverConfig, body: CreateOfferRequest, over
   return call<OfferResponse>(config, {
     label: 'Create offer',
     method: 'POST',
-    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/?include_content=true&extra_fields=benefits,tax`,
+    path: XCOVER_ENDPOINTS.createOffer(config.partnerCode),
     body,
     timeoutMs: 1500,
     ...overrides,
@@ -162,7 +167,7 @@ export function confirmOffer(
   return call<BookingResponse>(config, {
     label: 'Confirm offer',
     method: 'POST',
-    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/${encodeURIComponent(offerId)}/confirm/`,
+    path: XCOVER_ENDPOINTS.confirmOffer(config.partnerCode, offerId),
     body,
     timeoutMs: 5000,
     idempotencyKey,
@@ -178,7 +183,7 @@ export function optOutOffer(config: XCoverConfig, offerId: string, overrides: Ov
   return call<null>(config, {
     label: 'Opt out',
     method: 'POST',
-    path: `/partners/${encodeURIComponent(config.partnerCode)}/offers/${encodeURIComponent(offerId)}/opt_out/`,
+    path: XCOVER_ENDPOINTS.optOut(config.partnerCode, offerId),
     timeoutMs: 3000,
     retries: 1,
     ...overrides,
