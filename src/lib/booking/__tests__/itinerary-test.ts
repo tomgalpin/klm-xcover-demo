@@ -3,6 +3,7 @@ import {
   isMarketId,
   isTripId,
   itineraryFor,
+  MARKET_IDS,
   MARKETS,
   newBookingReference,
   SAMPLE_ITINERARY,
@@ -11,19 +12,23 @@ import {
 } from '../itinerary';
 
 describe('MARKETS', () => {
-  test('defines the NL and UK markets with matching currency, language, country and locale', () => {
+  test('defines the NL, UK and Swedish markets with matching currency, language, country and locale', () => {
     expect(MARKETS.NL).toMatchObject({ id: 'NL', currency: 'EUR', language: 'nl', country: 'NL', locale: 'nl-NL' });
     expect(MARKETS.GB).toMatchObject({ id: 'GB', currency: 'GBP', language: 'en', country: 'GB', locale: 'en-GB' });
+    expect(MARKETS.SE).toMatchObject({ id: 'SE', currency: 'SEK', language: 'sv', country: 'SE', locale: 'sv-SE' });
+  });
+
+  test('MARKET_IDS lists every market', () => {
+    expect(MARKET_IDS).toEqual(['NL', 'GB', 'SE']);
   });
 });
 
 describe('TRIPS', () => {
-  test.each(TRIP_IDS)('%s departs from Amsterdam, has a fare in both markets and a lead traveller with an email', (id) => {
+  test.each(TRIP_IDS)('%s departs from Amsterdam, has a fare in every market and a lead traveller with an email', (id) => {
     const trip = TRIPS[id];
     expect(trip.tripId).toBe(id);
     expect(trip.outbound.from.code).toBe('AMS');
-    expect(trip.fares.NL).toBeGreaterThan(0);
-    expect(trip.fares.GB).toBeGreaterThan(0);
+    for (const market of MARKET_IDS) expect(trip.fares[market]).toBeGreaterThan(0);
     expect(trip.travellers[0].email).toMatch(/@example\.com$/);
   });
 
@@ -44,7 +49,7 @@ describe('isTripId', () => {
 });
 
 describe('isMarketId', () => {
-  test.each(['NL', 'GB'])('accepts %s', (id) => expect(isMarketId(id)).toBe(true));
+  test.each(['NL', 'GB', 'SE'])('accepts %s', (id) => expect(isMarketId(id)).toBe(true));
   test.each(['nl', 'UK', 'FR', '', null, undefined, 1])('rejects %p', (id) => expect(isMarketId(id)).toBe(false));
 });
 

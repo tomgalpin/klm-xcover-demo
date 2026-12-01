@@ -15,6 +15,7 @@ describe('POST /api/offer', () => {
   test.each([
     ['NL', 'EUR'],
     ['GB', 'GBP'],
+    ['SE', 'SEK'],
   ])('returns a %s offer in %s (mock mode without credentials)', async (marketId, currency) => {
     const res = await post({ marketId, bookingReference: 'ABC234' });
     expect(res.status).toBe(200);

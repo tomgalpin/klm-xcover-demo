@@ -9,7 +9,7 @@ What it demonstrates:
 | Live coverage for a sample itinerary (AMS ⇄ JFK return, 2 passengers) | Checkout screen, "Travel protection Offer" |
 | Pricing and eligibility based on the itinerary | **Sample booking** picker: 5 trips with different routes, lengths, costs and travellers (one-way, children, seniors), each priced live by XCover |
 | Opt in or decline | The offer's options; Pay is blocked until the traveller chooses |
-| Pricing in two EMEA markets | "Booking from" switch: Netherlands · EUR / United Kingdom · GBP |
+| Pricing in two EMEA markets | "Booking from" switch: Netherlands · EUR, United Kingdom · GBP, plus **Sweden · SEK** as a third currency through the same integration |
 | Request and response visible to stakeholders | **API inspector** at the bottom of each screen |
 | Web and in-app | Same code on web and the iOS simulator |
 
@@ -28,9 +28,13 @@ Live sandbox data on both platforms.
 |---|---|
 | <img src="screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="screenshots/ios-checkout.png" width="300" alt="The same checkout running on the iOS simulator"> |
 
-| Web: Cape Town family of 4 (United Kingdom, GBP) | Web: confirmation and API inspector |
+| Web: Cape Town family of 4 (United Kingdom, GBP) | Web: Dubai, 2 adults and a child (Sweden, SEK) |
 |---|---|
-| <img src="screenshots/web-checkout-uk.png" width="460" alt="Web checkout with the live XCover offer in GBP"> | <img src="screenshots/web-confirmation.png" width="460" alt="Confirmed policy and the API inspector showing the live confirm call"> |
+| <img src="screenshots/web-checkout-uk.png" width="460" alt="Web checkout with the live XCover offer in GBP"> | <img src="screenshots/web-checkout-se.png" width="460" alt="Web checkout with the live XCover offer in Swedish kronor"> |
+
+| Web: confirmation and API inspector (Sweden, SEK) |
+|---|
+| <img src="screenshots/web-confirmation.png" width="460" alt="Confirmed policy in SEK and the API inspector showing the live confirm call"> |
 
 ---
 
@@ -79,7 +83,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 ## Demo walkthrough
 
 1. **Checkout** loads with a new booking reference (PNR) and requests a live offer: **€ 162,22** for both travellers.
-2. Switch **Booking from** to the UK: a new offer at **£165.41**.
+2. Switch **Booking from** to the UK: a new offer at **£165.41**. Then Sweden: **1 837,55 kr**. Same code and endpoints; only the market's currency, language and country change. Adding a market is one entry in `MARKETS` (plus the fares, which in production come from KLM's booking system).
 3. Switch **Sample booking** to see XCover price each trip live:
 
    | Trip | Ticket (NL) | Premium (NL) |
@@ -134,7 +138,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │     │     │     ├── demo-controls.tsx      => presenter-only fault switches (timeout, outage, confirm fails)
 │     │     │     ├── demo-note.tsx          => presenter-only note: how the app handled an XCover error
 │     │     │     ├── header.tsx             => KLM header with LIVE / MOCK DATA badge
-│     │     │     ├── market-switcher.tsx    => Netherlands · EUR / United Kingdom · GBP
+│     │     │     ├── market-switcher.tsx    => market tiles: Netherlands · EUR / United Kingdom · GBP / Sweden · SEK
 │     │     │     ├── price-row.tsx          => one line of the price summary
 │     │     │     ├── price-summary.tsx      => flights + cover = total
 │     │     │     ├── protection-offer.tsx   => the offer, rendered from XCover's content; opt in / decline
@@ -163,7 +167,8 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           ├── /xcover                      => the XCover integration: reusable, framework-free
 │           │     ├── /fixtures              => real sandbox responses used by tests
 │           │     │     ├── offer-GB.json
-│           │     │     └── offer-NL.json
+│           │     │     ├── offer-NL.json
+│           │     │     └── offer-SE.json
 │           │     ├── client.ts              => API client: timeouts, retries, idempotency, redaction; never throws
 │           │     ├── config.ts              => reads XCOVER_* env vars; null means mock mode
 │           │     ├── endpoints.ts           => XCover API paths, shared by live and mock (ids URL-encoded)
@@ -200,13 +205,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 384 tests, about 10 seconds
+npm test                 # 392 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**384 tests in 43 suites. Coverage: 100% of statements, branches, functions and lines.**
+**392 tests in 43 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|
@@ -240,7 +245,8 @@ npm run smoke -- NL      # or GB
 
 - **Payments are simulated.** A real build would authorise with Adyen, confirm the policy, then capture. When confirm fails, the prototype doesn't model voiding the insurance part of the payment.
 - **Pending policies aren't reconciled.** A real build would check them afterwards (by the idempotency key or XCover's booking webhooks) and email the traveller.
-- **Sandbox content:** the NL market requests Dutch (`nl`), but the sandbox returns English. The disclaimer also asks Dutch travellers to confirm UK residency. Both come from the sandbox's content configuration.
+- **Sandbox content:** the NL and Swedish markets request Dutch (`nl`) and Swedish (`sv`), but the sandbox returns English. The disclaimer also asks every traveller to confirm UK residency. Both come from the sandbox's content configuration.
+- **Markets the sandbox doesn't cover:** US, Canada and Switzerland return "No offers found" (422) for this partner. Adding one of those would just hide the offer, like the Lisbon trip.
 - **Not built yet:** syncing cancellations and changes from the PSS (XCover supports cancel/modify with a refund preview) and claim-status webhooks (XClaim). Starting a claim is covered by the **Make a claim** link.
 - **Production native builds** need the hosted server address set as expo-router's `origin`. Development works without it.
 - **Sandbox rate limit:** test keys allow 2 requests per second. The checkout waits 250ms after a market change and cancels superseded requests, so rapid switching sends one request.

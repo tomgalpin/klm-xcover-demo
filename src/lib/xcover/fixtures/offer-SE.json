@@ -1,0 +1,311 @@
+{
+  "label": "Create offer",
+  "request": {
+    "method": "POST",
+    "url": "https://api.xcover-staging.com/xcover/partners/E3CCM/offers/?include_content=true&extra_fields=benefits,tax",
+    "headers": {
+      "X-Api-Key": "••••hfa3",
+      "Date": "Tue, 01 Dec 2026 18:48:46 GMT",
+      "Authorization": "Signature keyId=\"••••hfa3\",algorithm=\"hmac-sha512\",signature=\"[redacted]\"",
+      "Content-Type": "application/json",
+      "X-API-Error-Version": "v2"
+    },
+    "body": {
+      "schema": "travel-cse-interview",
+      "customer": {
+        "currency": "SEK",
+        "language": "sv",
+        "country": "SE"
+      },
+      "context": {
+        "trip": {
+          "start_date": "2027-03-12T10:15:00+01:00",
+          "end_date": "2027-03-21T07:05:00+01:00",
+          "is_return": true,
+          "departure_country": "NL",
+          "destination_country": "US",
+          "total_cost": 14950
+        },
+        "booking": {
+          "reservation_number": "KL7X2Q"
+        },
+        "flights": [
+          {
+            "departure_datetime": "2027-03-12T10:15:00+01:00",
+            "arrival_datetime": "2027-03-12T12:35:00-05:00",
+            "departure_country": "NL",
+            "arrival_country": "US"
+          },
+          {
+            "departure_datetime": "2027-03-20T17:30:00-04:00",
+            "arrival_datetime": "2027-03-21T07:05:00+01:00",
+            "departure_country": "US",
+            "arrival_country": "NL"
+          }
+        ],
+        "travellers": {
+          "adults": 2,
+          "children": 0,
+          "infants": 0,
+          "seniors": 0
+        }
+      },
+      "partner": {
+        "transaction_id": "KL7X2Q",
+        "metadata": {
+          "touchpoint": "checkout-page",
+          "market": "SE"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "8fef8af0-11f1-443f-99af-b2c7aa449e55",
+      "session_id": "ec0cca2f-05f9-434c-a995-3ef57fcb1873",
+      "offer_config_id": "30c7e448-03a7-47cb-b7e2-9a321a175511",
+      "offer_schema": "travel-cse-interview",
+      "currency": "SEK",
+      "products": [
+        {
+          "id": "73e2aaeb-dc8a-42ff-841e-559a30cc9f75",
+          "product_config_id": "cb1fd157-7022-4e49-bc43-0e064ae02892",
+          "name": "Travel protection CSE interview",
+          "type": null,
+          "schema_url": null,
+          "details": {
+            "policy_version_id": "9a2726a6-f9da-44e5-8d7a-59434ad02bf4",
+            "start_date": "2026-12-01T18:48:46.286372+00:00",
+            "end_date": "2027-03-21T07:05:00+01:00",
+            "finance": {
+              "price": {
+                "total_amount": 1837.55,
+                "total_amount_without_tax": 1837.55,
+                "total_amount_min": null,
+                "total_amount_max": null,
+                "total_amount_formatted": "SEK1837.55",
+                "total_amount_without_tax_formatted": "SEK1837.55",
+                "total_amount_min_formatted": null,
+                "total_amount_max_formatted": null
+              },
+              "tax": {
+                "total_amount": 0,
+                "breakdown": [
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "IPT",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "Modelo 50",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "Insurance Levy",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "Compensation Fund",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "Stamp Duty",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "Intermediation",
+                    "tax_amount_formatted": "SEK0.00"
+                  },
+                  {
+                    "tax_amount": 0,
+                    "tax_code": "financial-ombudsman",
+                    "tax_amount_formatted": "SEK0.00"
+                  }
+                ],
+                "total_amount_formatted": "SEK0.00"
+              },
+              "surcharge": {
+                "total_amount": null,
+                "total_amount_formatted": null
+              },
+              "commission": {
+                "total_amount": null,
+                "total_amount_formatted": null
+              }
+            },
+            "pds_url": "https://xcover-staging.com/sv/pds/8fef8af0-11f1-443f-99af-b2c7aa449e55?policy_type=comprehensive_travel_insurance_v28",
+            "files": [],
+            "extra_fields": {
+              "partner_price_data": null
+            },
+            "experiment": {},
+            "benefits": [
+              {
+                "benefit_content_id": "9ce956bf-6d0d-4cb4-a80a-fb206bdac328",
+                "description": "Trip Cancellation and Travel Abandonment",
+                "extra_content": {
+                  "cancellation_0": "Flights, accommodation, transport and tours"
+                }
+              },
+              {
+                "benefit_content_id": "8d692d8c-1b28-4343-a3f9-b06ae81ce047",
+                "description": "Flights",
+                "parent_benefit_content_id": "9ce956bf-6d0d-4cb4-a80a-fb206bdac328",
+                "parent_description": "Trip Cancellation and Travel Abandonment"
+              },
+              {
+                "benefit_content_id": "9b790c0e-b41f-4c69-b36b-287d730865e2",
+                "description": "Accommodation",
+                "parent_benefit_content_id": "9ce956bf-6d0d-4cb4-a80a-fb206bdac328",
+                "parent_description": "Trip Cancellation and Travel Abandonment"
+              },
+              {
+                "benefit_content_id": "fdd48f5e-f4ce-4108-8f36-6439aeceb783",
+                "parent_benefit_content_id": "9ce956bf-6d0d-4cb4-a80a-fb206bdac328",
+                "parent_description": "Trip Cancellation and Travel Abandonment"
+              },
+              {
+                "benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "15b07d2b-8bc9-4297-b32b-d554e616509b",
+                "description": "Medical Repatriation",
+                "parent_benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "parent_description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "8fbafde4-5a26-4d4d-aad5-624d999e69d7",
+                "description": "Additional accommodation and additional travelling expenses",
+                "parent_benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "parent_description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "0d57adc0-b482-4305-a3fa-d909b201d7e9",
+                "description": "Dental expense",
+                "parent_benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "parent_description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "29c30da5-e956-4cad-ba5f-c9f681142e15",
+                "description": "Hospital Benefit",
+                "parent_benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "parent_description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "54803f39-c680-4770-80f5-ed90708d21d3",
+                "description": "Funeral costs abroad",
+                "parent_benefit_content_id": "7ca1f290-108e-4a9a-b01a-e5eeca31caa5",
+                "parent_description": "Emergency and Accidental Medical Expenses"
+              },
+              {
+                "benefit_content_id": "b04e6821-73f0-4e99-be88-19828b12d252",
+                "description": "Personal property",
+                "extra_content": {
+                  "theft_0": "<p data-block-key=\"cfyj8\">€150 limit per item or €250 limit for valuables and gadgets</p>",
+                  "title_4": "<p data-block-key=\"cfyj8\">Property theft</p>"
+                }
+              },
+              {
+                "benefit_content_id": "f12dee94-1c4a-404f-b772-58cf0e9a864a",
+                "parent_benefit_content_id": "b04e6821-73f0-4e99-be88-19828b12d252",
+                "parent_description": "Personal property"
+              },
+              {
+                "benefit_content_id": "bf293fbc-bef2-4db9-ad06-59e81dcb247d",
+                "description": "Valuables Limit",
+                "parent_benefit_content_id": "b04e6821-73f0-4e99-be88-19828b12d252",
+                "parent_description": "Personal property"
+              },
+              {
+                "benefit_content_id": "bc18adec-ec47-4b5a-8b14-ae6ea5d8df78",
+                "parent_benefit_content_id": "b04e6821-73f0-4e99-be88-19828b12d252",
+                "parent_description": "Personal property"
+              },
+              {
+                "benefit_content_id": "8f4764cc-a398-439b-9c92-4d10db08d597",
+                "description": "Delayed baggage",
+                "extra_content": {
+                  "title_3": "<p data-block-key=\"tk9vf\">Delayed baggage</p>",
+                  "baggage_0": "<p data-block-key=\"tk9vf\">For delays longer than 12 hours</p>"
+                }
+              },
+              {
+                "benefit_content_id": "8efceab1-fcce-45f9-bd65-139032ccb8d4"
+              },
+              {
+                "benefit_content_id": "093d7e4e-555f-4fb6-9462-0cb5ef78d698",
+                "description": "Personal Liability",
+                "extra_content": {
+                  "title_5": "<p data-block-key=\"30rt5\">Personal liability and legal expenses</p>",
+                  "liability_0": "<p data-block-key=\"30rt5\">Your negligence causes property damage or injury to others</p>"
+                }
+              },
+              {
+                "benefit_content_id": "8dc431c5-dc96-4ad0-a823-4e4637e412bc",
+                "description": "Legal expenses"
+              }
+            ]
+          }
+        }
+      ],
+      "content": {
+        "schema_version": "content:1.0",
+        "locale": "en",
+        "slug": "travel-protection-offer-cse-interview",
+        "title": "Travel protection Offer",
+        "extras": {
+          "negative_subtitle": "<p data-block-key=\"w1rxs\">You won't get any money back if you can't make your trip.</p>"
+        },
+        "heading": "Choose your level of protection",
+        "disclaimer": "The Comprehensive Travel Protection plan is powered by XCover.com and underwritten by an Insurance. By opting in you confirm that you have read and agreed to the Terms and Conditions, and that all passengers are under the age of 85 years.",
+        "price_unit": "per traveller",
+        "description": "Travel Protection for partner",
+        "sub_heading": "*Required. Please complete this selection to continue",
+        "negative_cta": "Travel without protection",
+        "positive_cta": "Yes, make my trip protected for a total of SEK1837.55",
+        "disclaimer_html": "<p data-block-key=\"yvf6k\">The Comprehensive Travel Protection plan is powered by XCover.com and underwritten by an Insurance. By opting in you confirm that you have read and agreed to the <a href=\"\">Terms and Conditions</a>, and that all passengers are under the age of 85 years.</p>",
+        "required_message": "Please complete this selection to continue",
+        "credibility_message": "40,000 travellers choose XCover to protect their trip each week",
+        "negative_cta_warning": "Are you sure? Without protection, your {order_total} trip purchase is non-refundable unless required by law or specific terms.",
+        "products": [
+          {
+            "id": "73e2aaeb-dc8a-42ff-841e-559a30cc9f75",
+            "product_config_id": "cb1fd157-7022-4e49-bc43-0e064ae02892",
+            "slug": "travel-product-cse-interview",
+            "locale": "en",
+            "title": "Travel Comprehensive",
+            "benefits": {
+              "benefit_1": "<p data-block-key=\"tvec3\">Get up to 100% of your cost back if you cancel or cut your trip short because you or another ticket holder are sick or injured.</p>",
+              "benefit_2": "<p data-block-key=\"w7ddp\">Up to €1,200,000 for emergency medical expenses.</p>",
+              "benefit_3": "<p data-block-key=\"fdjt3\">Up to €285 for Delayed Departure for over 4 hours.</p>",
+              "benefits_4": "<p data-block-key=\"fdjt3\"></p><p data-block-key=\"kvaa\">Up to €1,200 for loss, theft or damage of Baggage (Limits apply).</p>",
+              "benefits_5": "<p data-block-key=\"fdjt3\">24/7 emergency medical assistance.</p>"
+            },
+            "disclaimer": "By adding protection you confirm you have read and agree to the Policy Terms, IPID, T&Cs, and privacy policy, and consent to electronic document delivery (downloadable for printing). You confirm you are a UK resident currently in the country.CSE interview is an Appointed Representative of Cover Genius Ltd. The policy is provided by Cover Genius Ltd (authorised and regulated by FCA (No. 750711)) and underwritten by Collinson Insurance (a trading name of Astrenska Insurance Limited).",
+            "exclusions": {
+              "exclusion_1": "<p data-block-key=\"57cqc\">The medical benefit excludes pre-existing conditions or travelling against medical advice.</p>"
+            },
+            "inclusions": {},
+            "description": "You're covered in the event of delays, cancellations, sickness, medical expenses, lost baggage and more",
+            "terms_cta_html": "",
+            "disclaimer_html": "<p data-block-key=\"tkdfz\">By adding protection you confirm you have read and agree to the <a href=\"https://xcover-staging.com/sv/pds/8fef8af0-11f1-443f-99af-b2c7aa449e55?policy_type=comprehensive_travel_insurance_v28\">Policy Terms</a>, <a href=\"\">IPID</a>, <a href=\"https://www.xcover.com/en/terms\">T&Cs</a>, and <a href=\"https://www.xcover.com/en/privacy-policy\">privacy policy</a>, and consent to electronic document delivery (downloadable for printing). You confirm you are a UK resident currently in the country.</p><p data-block-key=\"dege\">CSE interview is an Appointed Representative of Cover Genius Ltd. The policy is provided by Cover Genius Ltd (authorised and regulated by FCA (No. 750711)) and underwritten by Collinson Insurance (a trading name of Astrenska Insurance Limited).</p>",
+            "credibility_badge": "POPULAR CHOICE"
+          }
+        ]
+      },
+      "errors": {}
+    }
+  },
+  "ok": true,
+  "latencyMs": 309,
+  "attempts": 1,
+  "source": "live",
+  "timestamp": "2026-12-01T18:48:46.155Z"
+}

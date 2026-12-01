@@ -15,6 +15,7 @@ describe('mockCreateOffer', () => {
   test.each([
     ['NL', 'EUR', [64.9, 38.94]],
     ['GB', 'GBP', [56.2, 33.72]],
+    ['SE', 'SEK', [747.5, 448.5]],
   ] as const)('prices the %s offer in %s from the trip cost', async (marketId, currency, prices) => {
     const exchange = await mockCreateOffer(buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS[marketId]));
     const offer = exchange.response!.body;
@@ -89,6 +90,9 @@ describe('mockConfirmOffer', () => {
 
     const gbp = (await mockConfirmOffer(UUID_A, confirmBody, 'GBP', 56.4)).response!.body;
     expect(gbp.total_price_formatted).toBe('£56.40');
+
+    const sek = (await mockConfirmOffer(UUID_A, confirmBody, 'SEK', 747.5)).response!.body;
+    expect(sek.total_price_formatted).toBe('747,50\u00a0kr');
   });
 
   test('records the confirm path and body', async () => {

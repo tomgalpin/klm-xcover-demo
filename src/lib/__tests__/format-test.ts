@@ -10,6 +10,10 @@ describe('formatMoney', () => {
     expect(formatMoney(1180.4, MARKETS.GB)).toBe('£1,180.40');
   });
 
+  test('uses Swedish conventions for the Swedish market (kronor after the amount)', () => {
+    expect(formatMoney(14950, MARKETS.SE)).toBe('14\u00a0950,00\u00a0kr');
+  });
+
   test('always shows two decimals', () => {
     expect(formatMoney(1298, MARKETS.NL)).toBe('€ 1.298,00');
   });

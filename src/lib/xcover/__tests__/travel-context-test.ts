@@ -1,4 +1,4 @@
-import { itineraryFor, MARKETS, SAMPLE_ITINERARY } from '@/lib/booking/itinerary';
+import { itineraryFor, MARKETS, SAMPLE_ITINERARY, type MarketId } from '@/lib/booking/itinerary';
 
 import { buildCreateOfferRequest } from '../travel-context';
 
@@ -9,13 +9,14 @@ type TravelContext = {
   travellers: Record<string, number>;
 };
 
-const contextOf = (marketId: 'NL' | 'GB' = 'NL') =>
+const contextOf = (marketId: MarketId = 'NL') =>
   buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS[marketId]).context as TravelContext;
 
 describe('buildCreateOfferRequest', () => {
   test.each([
     ['NL', 'EUR', 'nl', 'NL'],
     ['GB', 'GBP', 'en', 'GB'],
+    ['SE', 'SEK', 'sv', 'SE'],
   ] as const)('sets the %s customer currency, language and country', (marketId, currency, language, country) => {
     expect(buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS[marketId]).customer).toEqual({
       currency,
@@ -37,6 +38,7 @@ describe('buildCreateOfferRequest', () => {
 
   test('prices the trip in the market currency', () => {
     expect(contextOf('GB').trip.total_cost).toBe(1124);
+    expect(contextOf('SE').trip.total_cost).toBe(14950);
   });
 
   test('includes both flight segments with countries and local times', () => {

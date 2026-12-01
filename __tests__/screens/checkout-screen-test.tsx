@@ -289,20 +289,30 @@ describe('switching market', () => {
   test('requests a new offer in the market currency and clears the previous choice', async () => {
     await renderApp();
     await userEvent.press(await screen.findByText('Travel Comprehensive'));
-    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+    await userEvent.press(screen.getByRole('button', { name: 'United Kingdom · GBP' }));
 
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
     expect(mockApi.fetchOffer).toHaveBeenLastCalledWith({ marketId: 'GB', tripId: 'NYC', bookingReference: pnr(), simulate: undefined }, expect.any(AbortSignal));
     expect(screen.getByRole('button', { name: 'Pay £1,124.00' })).toBeOnTheScreen();
   });
 
+  test('Sweden: the same integration prices the offer and the fare in kronor', async () => {
+    await renderApp();
+    await screen.findByText('Travel Comprehensive');
+    await userEvent.press(screen.getByRole('button', { name: 'Sweden · SEK' }));
+
+    expect(await screen.findByText('1 837,55 kr')).toBeOnTheScreen();
+    expect(mockApi.fetchOffer).toHaveBeenLastCalledWith({ marketId: 'SE', tripId: 'NYC', bookingReference: pnr(), simulate: undefined }, expect.any(AbortSignal));
+    expect(screen.getByRole('button', { name: 'Pay 14 950,00 kr' })).toBeOnTheScreen();
+  });
+
   test('rapid switching sends one request, not a burst (sandbox allows 2 requests per second)', async () => {
     await renderApp();
     await screen.findByText('Travel Comprehensive');
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
-    await userEvent.press(screen.getByText('United Kingdom · GBP'));
-    await userEvent.press(screen.getByText('Netherlands · EUR'));
-    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+    await userEvent.press(screen.getByRole('button', { name: 'United Kingdom · GBP' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Netherlands · EUR' }));
+    await userEvent.press(screen.getByRole('button', { name: 'United Kingdom · GBP' }));
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(2);
     expect(mockApi.fetchOffer.mock.calls[1][0].marketId).toBe('GB');
@@ -312,7 +322,7 @@ describe('switching market', () => {
     mockApi.fetchOffer.mockImplementation(async () => offerExchange('NL')); // EUR offer for every market
     await renderApp();
     await screen.findByText('Travel Comprehensive');
-    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+    await userEvent.press(screen.getByRole('button', { name: 'United Kingdom · GBP' }));
     expect(
       await screen.findByText(
         'Offer hidden (offer is in EUR, expected GBP). The traveller can still pay for their flights.',
@@ -324,7 +334,7 @@ describe('switching market', () => {
   test('pressing the current market does not refetch', async () => {
     await renderApp();
     await screen.findByText('Travel Comprehensive');
-    await userEvent.press(screen.getByText('Netherlands · EUR'));
+    await userEvent.press(screen.getByRole('button', { name: 'Netherlands · EUR' }));
     expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1);
   });
 
@@ -333,7 +343,7 @@ describe('switching market', () => {
     mockApi.fetchOffer.mockImplementationOnce(() => new Promise((resolve) => (resolveNl = resolve)));
     await renderApp();
     await waitFor(() => expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1));
-    await userEvent.press(await screen.findByText('United Kingdom · GBP'));
+    await userEvent.press(await screen.findByRole('button', { name: 'United Kingdom · GBP' }));
     expect(mockApi.fetchOffer.mock.calls[0][1]?.aborted).toBe(true); // the NL request is cancelled
     expect(await screen.findByText('£165.41')).toBeOnTheScreen();
 
@@ -359,7 +369,7 @@ test('ignores a late failure for the market the traveller has left', async () =>
   mockApi.fetchOffer.mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectNl = reject)));
   await renderApp();
   await waitFor(() => expect(mockApi.fetchOffer).toHaveBeenCalledTimes(1));
-  await userEvent.press(await screen.findByText('United Kingdom · GBP'));
+  await userEvent.press(await screen.findByRole('button', { name: 'United Kingdom · GBP' }));
   expect(await screen.findByText('£165.41')).toBeOnTheScreen();
   await act(async () => rejectNl(new Error('late')));
   expect(screen.getByText('£165.41')).toBeOnTheScreen();
@@ -550,7 +560,7 @@ describe('demo note on the confirmation (how the app handled an XCover error)', 
     );
     await renderApp();
     await screen.findByText(/^Offer hidden/);
-    await userEvent.press(screen.getByText('United Kingdom · GBP'));
+    await userEvent.press(screen.getByRole('button', { name: 'United Kingdom · GBP' }));
     await userEvent.press(await screen.findByText('Travel Comprehensive'));
     await userEvent.press(payButton());
     await screen.findByText('✓ Your trip is protected', {}, PAYMENT);

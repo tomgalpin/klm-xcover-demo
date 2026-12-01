@@ -3,7 +3,7 @@
  * Shared by the server routes and the screens.
  */
 
-export type MarketId = 'NL' | 'GB';
+export type MarketId = 'NL' | 'GB' | 'SE';
 
 /** A point of sale: where the traveller books from. */
 export type Market = {
@@ -22,11 +22,14 @@ export type Market = {
 export const MARKETS: Record<MarketId, Market> = {
   NL: { id: 'NL', label: 'Netherlands', currency: 'EUR', language: 'nl', country: 'NL', locale: 'nl-NL' },
   GB: { id: 'GB', label: 'United Kingdom', currency: 'GBP', language: 'en', country: 'GB', locale: 'en-GB' },
+  SE: { id: 'SE', label: 'Sweden', currency: 'SEK', language: 'sv', country: 'SE', locale: 'sv-SE' },
 };
 
-/** True if a value is a supported market (`"NL"` or `"GB"`). */
+export const MARKET_IDS = Object.keys(MARKETS) as MarketId[];
+
+/** True if a value is a supported market (a key of {@link MARKETS}). */
 export function isMarketId(value: unknown): value is MarketId {
-  return value === 'NL' || value === 'GB';
+  return typeof value === 'string' && (MARKET_IDS as string[]).includes(value);
 }
 
 export type FlightSegment = {
@@ -95,7 +98,7 @@ export const TRIPS: Record<TripId, Trip> = {
       { firstName: 'Sanne', lastName: 'de Vries', birthDate: '1988-04-17', type: 'adult', email: 'sanne.devries@example.com' },
       { firstName: 'Daan', lastName: 'de Vries', birthDate: '1986-09-02', type: 'adult' },
     ],
-    fares: { NL: 1298, GB: 1124 },
+    fares: { NL: 1298, GB: 1124, SE: 14950 },
   },
   BCN: {
     tripId: 'BCN',
@@ -103,7 +106,7 @@ export const TRIPS: Record<TripId, Trip> = {
     cabin: 'Economy',
     outbound: { flightNumber: 'KL1675', from: AMS, to: BCN, departure: '2027-04-16T07:05:00+02:00', arrival: '2027-04-16T09:20:00+02:00' },
     travellers: [{ firstName: 'Lars', lastName: 'Bakker', birthDate: '1992-01-23', type: 'adult', email: 'lars.bakker@example.com' }],
-    fares: { NL: 139, GB: 121 },
+    fares: { NL: 139, GB: 121, SE: 1590 },
   },
   DXB: {
     tripId: 'DXB',
@@ -116,7 +119,7 @@ export const TRIPS: Record<TripId, Trip> = {
       { firstName: 'Thomas', lastName: 'Jansen', birthDate: '1983-02-28', type: 'adult' },
       { firstName: 'Noah', lastName: 'Jansen', birthDate: '2016-10-05', type: 'child' },
     ],
-    fares: { NL: 2385, GB: 2065 },
+    fares: { NL: 2385, GB: 2065, SE: 27450 },
   },
   CPT: {
     tripId: 'CPT',
@@ -130,7 +133,7 @@ export const TRIPS: Record<TripId, Trip> = {
       { firstName: 'Mila', lastName: 'Visser', birthDate: '2014-08-14', type: 'child' },
       { firstName: 'Finn', lastName: 'Visser', birthDate: '2018-05-30', type: 'child' },
     ],
-    fares: { NL: 4920, GB: 4260 },
+    fares: { NL: 4920, GB: 4260, SE: 56650 },
   },
   LIS: {
     tripId: 'LIS',
@@ -142,7 +145,7 @@ export const TRIPS: Record<TripId, Trip> = {
       { firstName: 'Henk', lastName: 'Mulder', birthDate: '1951-07-02', type: 'senior', email: 'henk.mulder@example.com' },
       { firstName: 'Ria', lastName: 'Mulder', birthDate: '1953-11-15', type: 'senior' },
     ],
-    fares: { NL: 418, GB: 362 },
+    fares: { NL: 418, GB: 362, SE: 4810 },
   },
 };
 

@@ -166,6 +166,6 @@ describe('demo faults (injected beneath the real client)', () => {
   });
 });
 
-test('MARKETS used by the service cover both demo markets', () => {
-  expect(Object.keys(MARKETS)).toEqual(['NL', 'GB']);
+test('MARKETS used by the service cover the three demo markets', () => {
+  expect(Object.keys(MARKETS)).toEqual(['NL', 'GB', 'SE']);
 });

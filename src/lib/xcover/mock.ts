@@ -22,10 +22,10 @@ const MOCK_HEADERS = { note: 'Mock mode: no request was sent (no sandbox credent
 const RATES = { comprehensive: 0.05, cancellation: 0.03 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const LOCALES: Record<string, string> = { GBP: 'en-GB', SEK: 'sv-SE' };
+
 function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat(currency === 'GBP' ? 'en-GB' : 'nl-NL', { style: 'currency', currency }).format(
-    amount,
-  );
+  return new Intl.NumberFormat(LOCALES[currency] ?? 'nl-NL', { style: 'currency', currency }).format(amount);
 }
 
 // Real XCover ids are UUIDs, and the API routes only accept UUIDs.

@@ -9,6 +9,7 @@ describe('live sandbox offers (fixtures)', () => {
   test('are priced in each market currency', () => {
     expect(liveOffer('NL').currency).toBe('EUR');
     expect(liveOffer('GB').currency).toBe('GBP');
+    expect(liveOffer('SE').currency).toBe('SEK');
   });
 
   test('carry rich-text benefits that render as plain text', () => {
@@ -25,6 +26,7 @@ describe('productPrice', () => {
     expect(nl.products[0].details.finance.price.total_amount_formatted).toBe('€162.22');
     expect(productPrice(nl.products[0], MARKETS.NL)).toBe('€ 162,22');
     expect(productPrice(liveOffer('GB').products[0], MARKETS.GB)).toBe('£165.41');
+    expect(productPrice(liveOffer('SE').products[0], MARKETS.SE)).toBe('1\u00a0837,55\u00a0kr');
   });
 });
 
