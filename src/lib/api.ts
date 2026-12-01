@@ -11,9 +11,9 @@ const API_BASE = '';
 
 /**
  * How long the app waits for our own server. If it hangs, the offer is hidden (checkout
- * continues) and a confirm becomes "pending". Confirm allows for the server's own retries.
+ * continues) and a confirm becomes "pending". Each allows for the server's own retries.
  */
-export const API_TIMEOUTS = { offer: 3_000, confirm: 20_000, optOut: 5_000 };
+export const API_TIMEOUTS = { offer: 3_000, confirm: 20_000, optOut: 8_000 };
 
 async function post<T>(path: string, body: unknown, timeoutMs: number, signal?: AbortSignal): Promise<ApiExchange<T>> {
   // One controller for both the caller's cancel signal and our timeout.

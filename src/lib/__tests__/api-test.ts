@@ -119,9 +119,11 @@ describe('cancelling and timeouts (our own server must never block checkout)', (
     await expect(pending).rejects.toThrow(`Request to ${path} timed out after ${timeoutMs}ms`);
   });
 
-  test('timeouts: 3s for the offer, enough for the server\'s retries on confirm', () => {
+  test('each timeout outlasts the server\'s worst case (XCover timeouts plus retries and back-off)', () => {
     expect(API_TIMEOUTS.offer).toBe(3_000);
-    expect(API_TIMEOUTS.confirm).toBeGreaterThan(3 * 5_000);
+    expect(API_TIMEOUTS.offer).toBeGreaterThan(1_500); // 1 attempt × 1.5s
+    expect(API_TIMEOUTS.confirm).toBeGreaterThan(3 * 5_000 + 250 + 500); // 3 attempts × 5s + back-off
+    expect(API_TIMEOUTS.optOut).toBeGreaterThan(2 * 3_000 + 250); // 2 attempts × 3s + back-off
   });
 });
 
