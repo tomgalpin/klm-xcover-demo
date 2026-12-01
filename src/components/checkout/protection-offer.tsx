@@ -1,6 +1,6 @@
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
+import { Card, ExternalLink } from '@/components/ui';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { Market } from '@/lib/booking/itinerary';
 import { contentList, stripHtml } from '@/lib/format';
@@ -93,14 +93,8 @@ export function ProtectionOffer({
               <Text style={styles.exclusions}>Not covered: {exclusions.join(' · ')}</Text>
             ) : null}
             {product.details.pds_url ? (
-              <Text
-                style={styles.link}
-                onPress={(event) => {
-                  event.stopPropagation(); // don't also select the product (web click bubbling)
-                  Linking.openURL(product.details.pds_url!);
-                }}>
-                Policy wording (PDS)
-              </Text>
+              // ExternalLink stops the press reaching the card, so it doesn't also select the product.
+              <ExternalLink url={product.details.pds_url} label="Policy wording (PDS)" style={styles.link} />
             ) : null}
           </Pressable>
         );
@@ -149,7 +143,7 @@ const styles = StyleSheet.create({
   priceUnit: { fontSize: 11, color: colors.textMuted },
   benefit: { fontSize: 14, color: colors.text, paddingLeft: 28 },
   exclusions: { fontSize: 12, color: colors.textMuted, paddingLeft: 28 },
-  link: { fontSize: 13, color: colors.brand, textDecorationLine: 'underline', paddingLeft: 28 },
+  link: { fontSize: 13, paddingLeft: 28 },
   radio: {
     width: 20,
     height: 20,

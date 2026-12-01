@@ -1,5 +1,15 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { colors, radius, spacing } from '@/constants/theme';
 
@@ -39,6 +49,31 @@ export function Button({
   );
 }
 
+/**
+ * A link to an external page (e.g. XCover's policy wording or claims form).
+ * Announced as a link to screen readers; a URL that can't be opened is ignored,
+ * not an unhandled error. Doesn't trigger a pressable parent (e.g. a selectable card).
+ */
+export function ExternalLink({
+  url,
+  label,
+  style,
+}: {
+  url: string;
+  label: string;
+  style?: StyleProp<TextStyle>;
+}) {
+  function open(event?: GestureResponderEvent) {
+    event?.stopPropagation?.();
+    Linking.openURL(url).catch(() => {});
+  }
+  return (
+    <Text accessibilityRole="link" accessibilityLabel={label} style={[styles.link, style]} onPress={open}>
+      {label}
+    </Text>
+  );
+}
+
 export function Badge({ label, tone }: { label: string; tone: 'live' | 'mock' | 'neutral' }) {
   const palette = {
     live: { bg: colors.successBg, fg: colors.success },
@@ -73,6 +108,7 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: colors.border, borderColor: colors.border },
   buttonLabel: { color: '#fff', fontSize: 16, fontWeight: '700' },
   buttonLabelSecondary: { color: colors.brand },
+  link: { fontSize: 14, color: colors.brand, textDecorationLine: 'underline' },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
   badgeLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
 });

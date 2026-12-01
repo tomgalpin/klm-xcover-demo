@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
 import { DemoNote } from '@/components/checkout/demo-note';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, ExternalLink } from '@/components/ui';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { itineraryFor, MARKETS } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
@@ -33,21 +33,11 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
           <Text style={styles.muted}>
             XCover sends the policy documents to {leadEmail}.
           </Text>
-          {booking.pds_url ? (
-            <Text style={styles.link} onPress={() => Linking.openURL(booking.pds_url!)}>
-              Policy wording (PDS)
-            </Text>
-          ) : null}
-          {booking.coi?.url ? (
-            <Text style={styles.link} onPress={() => Linking.openURL(booking.coi!.url!)}>
-              Certificate of insurance
-            </Text>
-          ) : null}
+          {booking.pds_url ? <ExternalLink url={booking.pds_url} label="Policy wording (PDS)" /> : null}
+          {booking.coi?.url ? <ExternalLink url={booking.coi.url} label="Certificate of insurance" /> : null}
           {booking.fnol_link ? (
             // XCover's claims deep link: the traveller starts a claim already identified.
-            <Text style={styles.link} onPress={() => Linking.openURL(booking.fnol_link!)}>
-              Make a claim →
-            </Text>
+            <ExternalLink url={booking.fnol_link} label="Make a claim →" />
           ) : null}
         </Card>
       );
@@ -144,5 +134,4 @@ const styles = StyleSheet.create({
   value: { fontSize: 14, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.text },
   muted: { fontSize: 14, color: colors.textMuted },
-  link: { fontSize: 14, color: colors.brand, textDecorationLine: 'underline' },
 });

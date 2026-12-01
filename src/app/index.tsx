@@ -29,7 +29,7 @@ import type { ApiExchange, OfferResponse } from '@/lib/xcover/types';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** How long to wait after a market or fault change before requesting a new offer. */
+/** How long to wait after a trip, market or fault change before requesting a new offer. */
 const OFFER_DEBOUNCE_MS = 250;
 
 /** Stand-in for an Adyen authorisation; returns a pspReference-style id. */
@@ -83,7 +83,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
   const itinerary = itineraryFor(bookingReference, tripId);
   const fareTotal = itinerary.fares[marketId];
 
-  // A new market or fault means a new offer: reset the choice and the idempotency key.
+  // A new trip, market or offer fault means a new offer: reset the choice and the idempotency key.
   function resetOffer() {
     setOfferState({ status: 'loading' });
     setSelection(null);
@@ -125,7 +125,7 @@ function Checkout({ bookingReference }: { bookingReference: string }) {
     let cancelled = false;
     const controller = new AbortController();
     const { currency } = MARKETS[marketId];
-    // Wait briefly so rapid market switches send one request, not a burst (sandbox: 2 req/s).
+    // Wait briefly so rapid switching sends one request, not a burst (sandbox: 2 req/s).
     const timer = setTimeout(() => {
       fetchOffer({ marketId, tripId, bookingReference, simulate: offerFault }, controller.signal)
         .then((exchange) => {
