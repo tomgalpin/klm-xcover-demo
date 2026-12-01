@@ -26,11 +26,11 @@ Live sandbox data on both platforms.
 
 | Web: checkout (Netherlands, EUR) | iOS simulator: same checkout |
 |---|---|
-| <img src="docs/screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="docs/screenshots/ios-checkout.png" width="300" alt="The same checkout running on the iOS simulator"> |
+| <img src="screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="screenshots/ios-checkout.png" width="300" alt="The same checkout running on the iOS simulator"> |
 
 | Web: Cape Town family of 4 (United Kingdom, GBP) | Web: confirmation and API inspector |
 |---|---|
-| <img src="docs/screenshots/web-checkout-uk.png" width="460" alt="Web checkout with the live XCover offer in GBP"> | <img src="docs/screenshots/web-confirmation.png" width="460" alt="Confirmed policy and the API inspector showing the live confirm call"> |
+| <img src="screenshots/web-checkout-uk.png" width="460" alt="Web checkout with the live XCover offer in GBP"> | <img src="screenshots/web-confirmation.png" width="460" alt="Confirmed policy and the API inspector showing the live confirm call"> |
 
 ---
 
@@ -165,9 +165,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           └── validation.ts               => isUuid(): blocks path injection into signed URLs
 ├── /scripts
 │     └── smoke.ts                          => `npm run smoke -- NL|GB`: one live create-offer call
-├── /docs
-│     ├── /screenshots                      => README screenshots (web and iOS simulator)
-│     └── xcover-api-notes.md               => API notes, including the travel schema found in the sandbox
+├── /screenshots                            => README screenshots (web and iOS simulator)
 ├── /assets                                 => app icons and splash image
 ├── .env.example                            => credential template; copy to .env.local (gitignored)
 ├── .gitignore
