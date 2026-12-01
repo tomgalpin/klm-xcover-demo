@@ -92,7 +92,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 
    Live prices can move slightly between calls.
 4. Choose **Travel Comprehensive**: the total updates. Or choose **Travel without protection** to see XCover's decline warning.
-5. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`), links to the policy wording and certificate, and **Make a claim →**, which opens XCover's claims form for that policy.
+5. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`), links to the policy wording and certificate, and **Make a claim**, which opens XCover's claims form for that policy.
 6. Open the **API inspector** to see each call's URL, headers (signature hidden), request, response and latency.
 7. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks. After Pay, a dashed **Demo note** on the confirmation explains how the app handled the error (built from the real response: status, attempts, outcome). Travellers never see it.
 

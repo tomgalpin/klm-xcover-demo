@@ -8,8 +8,8 @@ describe('ExternalLink', () => {
 
   test('is announced as a link and opens the URL', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await render(<ExternalLink url="https://xcover.example/claim" label="Make a claim →" />);
-    await userEvent.press(screen.getByRole('link', { name: 'Make a claim →' }));
+    await render(<ExternalLink url="https://xcover.example/claim" label="Make a claim" />);
+    await userEvent.press(screen.getByRole('link', { name: 'Make a claim' }));
     expect(openURL).toHaveBeenCalledWith('https://xcover.example/claim');
   });
 

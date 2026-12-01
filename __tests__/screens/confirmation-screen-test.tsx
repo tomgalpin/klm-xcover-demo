@@ -87,7 +87,7 @@ describe('a confirmed policy', () => {
     await showConfirmation(confirmed());
     await userEvent.press(screen.getByText('Policy wording (PDS)'));
     await userEvent.press(screen.getByText('Certificate of insurance'));
-    await userEvent.press(screen.getByText('Make a claim →'));
+    await userEvent.press(screen.getByText('Make a claim'));
     expect(openURL.mock.calls).toEqual([
       ['https://xcover-staging.com/nl/pds/WFW2V-82ZZK-INS'],
       ['https://xcover-staging.com/coi/WFW2V-82ZZK-INS'],
@@ -104,7 +104,7 @@ describe('a confirmed policy', () => {
     await showConfirmation(confirmed({ pds_url: undefined, coi: undefined, fnol_link: undefined }));
     expect(screen.queryByText('Policy wording (PDS)')).toBeNull();
     expect(screen.queryByText('Certificate of insurance')).toBeNull();
-    expect(screen.queryByText('Make a claim →')).toBeNull();
+    expect(screen.queryByText('Make a claim')).toBeNull();
   });
 });
 

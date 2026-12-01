@@ -3,10 +3,15 @@ import { render, screen } from '@testing-library/react-native';
 import { Radio } from '../radio';
 
 describe('Radio', () => {
-  test('shows a filled dot only when selected', async () => {
-    const { toJSON } = await render(<Radio selected />);
-    expect(JSON.stringify(toJSON())).toContain('"width":10');
+  test('shows the inner dot when selected', async () => {
+    await render(<Radio selected />);
+    const circle = screen.toJSON() as { children: unknown[] | null };
+    expect(circle.children).toHaveLength(1);
+  });
+
+  test('is an empty circle when not selected', async () => {
     await render(<Radio selected={false} />);
-    expect(JSON.stringify(screen.toJSON())).not.toContain('"width":10');
+    const circle = screen.toJSON() as { children: unknown[] | null };
+    expect(circle.children ?? []).toHaveLength(0);
   });
 });

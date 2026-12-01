@@ -30,7 +30,7 @@ export function ProtectionResult({ result }: { result: CheckoutResult }) {
           {booking.coi?.url ? <ExternalLink url={booking.coi.url} label="Certificate of insurance" /> : null}
           {booking.fnol_link ? (
             // XCover's claims deep link: the traveller starts a claim already identified.
-            <ExternalLink url={booking.fnol_link} label="Make a claim →" />
+            <ExternalLink url={booking.fnol_link} label="Make a claim" />
           ) : null}
         </Card>
       );
