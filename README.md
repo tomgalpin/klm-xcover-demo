@@ -24,9 +24,9 @@ Beyond the brief:
 
 Live sandbox data on both platforms.
 
-| Web: checkout (Netherlands, EUR) | iOS simulator: same checkout |
+| Web: checkout (Netherlands, EUR) | iOS simulator: Cape Town family of 4 (Sweden, SEK) |
 |---|---|
-| <img src="screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="screenshots/ios-checkout.png" width="300" alt="The same checkout running on the iOS simulator"> |
+| <img src="screenshots/web-checkout-nl.png" width="460" alt="Web checkout with the live XCover offer in EUR"> | <img src="screenshots/ios-checkout.png" width="300" alt="The checkout on the iOS simulator, booking from Sweden in SEK"> |
 
 | Web: Cape Town family of 4 (United Kingdom, GBP) | Web: Dubai, 2 adults and a child (Sweden, SEK) |
 |---|---|
