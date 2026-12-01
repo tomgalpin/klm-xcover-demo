@@ -74,4 +74,9 @@ describe('POST /api/offer', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/marketId|bookingReference/);
   });
+
+  test('the error lists every supported market, including Sweden', async () => {
+    const res = await post({ marketId: 'FR', bookingReference: 'ABC234' });
+    expect((await res.json()).error).toContain('marketId must be one of NL, GB, SE');
+  });
 });

@@ -1,4 +1,4 @@
-import { isBookingReference, isMarketId, isTripId, itineraryFor } from '@/lib/booking/itinerary';
+import { isBookingReference, isMarketId, isTripId, itineraryFor, MARKET_IDS } from '@/lib/booking/itinerary';
 import { getOffer } from '@/lib/xcover/service';
 import { isFault } from '@/lib/xcover/simulate';
 
@@ -15,7 +15,10 @@ export async function POST(request: Request) {
 
   if (!isMarketId(body?.marketId) || !isBookingReference(body?.bookingReference) || !tripOk) {
     return Response.json(
-      { error: 'marketId must be "NL" or "GB"; bookingReference must be a 6-char PNR; tripId must be a sample trip' },
+      {
+        // Built from the market list, so it stays right when a market is added.
+        error: `marketId must be one of ${MARKET_IDS.join(', ')}; bookingReference must be a 6-char PNR; tripId must be a sample trip`,
+      },
       { status: 400 },
     );
   }

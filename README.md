@@ -205,13 +205,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 392 tests, about 10 seconds
+npm test                 # 393 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**392 tests in 43 suites. Coverage: 100% of statements, branches, functions and lines.**
+**393 tests in 43 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|
