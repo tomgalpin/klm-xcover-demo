@@ -1,14 +1,10 @@
-// Shows every XCover call made during this session so stakeholders can validate the
-// live integration: endpoint, status, latency, redacted headers, request and response.
-
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Badge } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { JsonBlock } from '@/components/inspector/json-block';
+import { Badge } from '@/components/ui/badge';
+import { colors, monoFont, radius, spacing } from '@/constants/theme';
 import type { ApiExchange } from '@/lib/xcover/types';
-
-const mono = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, monospace' });
 
 function statusTone(exchange: ApiExchange): { fg: string; bg: string } {
   if (!exchange.response) return { fg: colors.danger, bg: '#FDECEC' };
@@ -25,21 +21,8 @@ function endpoint(url: string): string {
   }
 }
 
-function JsonBlock({ label, value }: { label: string; value: unknown }) {
-  const text = value === undefined ? '(no body)' : value === null ? '(empty, null)' : JSON.stringify(value, null, 2);
-  return (
-    <View style={styles.block}>
-      <Text style={styles.blockLabel}>{label}</Text>
-      <ScrollView style={styles.code} nestedScrollEnabled>
-        <Text selectable style={styles.codeText}>
-          {text}
-        </Text>
-      </ScrollView>
-    </View>
-  );
-}
-
-function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initiallyOpen: boolean }) {
+/** One XCover call in the inspector: a summary row that expands to the full request and response. */
+export function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initiallyOpen: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
   const tone = statusTone(exchange);
   const status = exchange.response ? String(exchange.response.status) : 'ERR';
@@ -50,12 +33,12 @@ function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initi
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
-        style={styles.rowHeader}>
+        style={styles.header}>
         <Text style={styles.chevron}>{open ? '▾' : '▸'}</Text>
         <View style={[styles.status, { backgroundColor: tone.bg }]}>
           <Text style={[styles.statusText, { color: tone.fg }]}>{status}</Text>
         </View>
-        <View style={styles.rowTitle}>
+        <View style={styles.title}>
           <Text style={styles.label}>{exchange.label}</Text>
           <Text style={styles.path} numberOfLines={1}>
             {exchange.request.method} {endpoint(exchange.request.url)}
@@ -98,62 +81,18 @@ function ExchangeRow({ exchange, initiallyOpen }: { exchange: ApiExchange; initi
   );
 }
 
-export function ApiInspector({ exchanges }: { exchanges: ApiExchange[] }) {
-  const [open, setOpen] = useState(true);
-  const live = exchanges.some((e) => e.source === 'live');
-
-  return (
-    <View style={styles.panel}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        style={styles.panelHeader}>
-        <Text style={styles.panelTitle}>
-          {open ? '▾' : '▸'} API inspector · XCover calls ({exchanges.length})
-        </Text>
-        <Text style={styles.panelSub}>
-          {live ? 'Server-side calls to the XCover sandbox' : 'Calls appear here as you use the checkout'}
-        </Text>
-      </Pressable>
-      {open
-        ? exchanges.map((exchange, index) => (
-            <ExchangeRow
-              key={`${exchange.timestamp}-${exchange.label}-${index}`}
-              exchange={exchange}
-              initiallyOpen={index === 0}
-            />
-          ))
-        : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  panel: {
-    backgroundColor: '#0E1B24',
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  panelHeader: { gap: 2 },
-  panelTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  panelSub: { color: '#8FA6B6', fontSize: 12 },
   row: { backgroundColor: '#152733', borderRadius: radius.md, overflow: 'hidden' },
-  rowHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
   chevron: { color: '#8FA6B6', width: 12 },
   status: { borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, minWidth: 40, alignItems: 'center' },
-  statusText: { fontFamily: mono, fontSize: 12, fontWeight: '700' },
-  rowTitle: { flex: 1, minWidth: 0 },
+  statusText: { fontFamily: monoFont, fontSize: 12, fontWeight: '700' },
+  title: { flex: 1, minWidth: 0 },
   label: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
-  path: { color: '#8FA6B6', fontFamily: mono, fontSize: 11 },
-  latency: { color: '#BFE7F7', fontFamily: mono, fontSize: 12 },
+  path: { color: '#8FA6B6', fontFamily: monoFont, fontSize: 11 },
+  latency: { color: '#BFE7F7', fontFamily: monoFont, fontSize: 12 },
   details: { padding: spacing.sm, paddingTop: 0, gap: spacing.sm },
   meta: { color: '#8FA6B6', fontSize: 12 },
-  url: { color: '#BFE7F7', fontFamily: mono, fontSize: 12 },
+  url: { color: '#BFE7F7', fontFamily: monoFont, fontSize: 12 },
   simulated: { color: '#FFC870', fontSize: 12 },
-  block: { gap: 4 },
-  blockLabel: { color: '#8FA6B6', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  code: { maxHeight: 280, backgroundColor: '#0B151C', borderRadius: radius.sm, padding: spacing.sm },
-  codeText: { color: '#D6E6F0', fontFamily: mono, fontSize: 11, lineHeight: 16 },
 });

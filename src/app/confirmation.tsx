@@ -2,10 +2,13 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiInspector } from '@/components/api-inspector';
 import { CheckoutHeader } from '@/components/checkout/header';
 import { DemoNote } from '@/components/checkout/demo-note';
-import { Button, Card, ExternalLink } from '@/components/ui';
+import { DetailRow } from '@/components/confirmation/detail-row';
+import { ProtectionResult } from '@/components/confirmation/protection-result';
+import { ApiInspector } from '@/components/inspector/api-inspector';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 import { itineraryFor, MARKETS } from '@/lib/booking/itinerary';
 import { checkoutStore, useCheckoutState, type CheckoutResult } from '@/lib/checkout-store';
@@ -16,78 +19,12 @@ function startOver() {
   router.replace('/');
 }
 
-function ProtectionResult({ result }: { result: CheckoutResult }) {
-  const market = MARKETS[result.marketId];
-  const { protection } = result;
-  const leadEmail = itineraryFor(result.bookingReference, result.tripId).travellers[0].email;
-
-  switch (protection.status) {
-    case 'confirmed': {
-      const { booking } = protection;
-      return (
-        <Card title="✓ Your trip is protected" style={styles.success}>
-          <Text style={styles.body}>{protection.productTitle}</Text>
-          <Row label="Policy reference" value={booking.id} />
-          <Row label="Status" value={booking.status} />
-          <Row label="Premium" value={formatMoney(booking.total_price ?? protection.price, market)} />
-          <Text style={styles.muted}>
-            XCover sends the policy documents to {leadEmail}.
-          </Text>
-          {booking.pds_url ? <ExternalLink url={booking.pds_url} label="Policy wording (PDS)" /> : null}
-          {booking.coi?.url ? <ExternalLink url={booking.coi.url} label="Certificate of insurance" /> : null}
-          {booking.fnol_link ? (
-            // XCover's claims deep link: the traveller starts a claim already identified.
-            <ExternalLink url={booking.fnol_link} label="Make a claim →" />
-          ) : null}
-        </Card>
-      );
-    }
-    case 'failed':
-      return (
-        <Card title="Protection could not be added" style={styles.warning}>
-          <Text style={styles.body}>
-            Your flights are booked. We couldn&apos;t add {protection.productTitle} right now, so you have not been
-            charged for it.
-          </Text>
-          <Text style={styles.muted}>Technical details are in the API inspector below.</Text>
-        </Card>
-      );
-    case 'pending':
-      // Confirm got no answer: XCover may have created the policy, so don't say it failed.
-      return (
-        <Card title="Confirming your protection" style={styles.warning}>
-          <Text style={styles.body}>
-            Your flights are booked. We couldn&apos;t confirm {protection.productTitle} in time. We&apos;ll check and
-            email you; you&apos;ll only be charged for it if it&apos;s confirmed.
-          </Text>
-          <Text style={styles.muted}>Technical details are in the API inspector below.</Text>
-        </Card>
-      );
-    case 'declined':
-      return (
-        <Card title="Travel protection">
-          <Text style={styles.body}>You chose to travel without protection.</Text>
-        </Card>
-      );
-    case 'unavailable':
-      return null;
-  }
-}
-
 function flightNumbers(result: CheckoutResult): string {
   const { outbound, inbound } = itineraryFor(result.bookingReference, result.tripId);
   return inbound ? `${outbound.flightNumber} / ${inbound.flightNumber}` : outbound.flightNumber;
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.muted}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
-    </View>
-  );
-}
-
+/** Route `/confirmation`: the booking, the insurance outcome and the API inspector. */
 export default function ConfirmationScreen() {
   const { result, exchanges } = useCheckoutState();
   const market = result ? MARKETS[result.marketId] : null;
@@ -103,10 +40,10 @@ export default function ConfirmationScreen() {
           {result && market ? (
             <>
               <Card title="Booking confirmed">
-                <Row label="Booking reference" value={result.bookingReference} />
-                <Row label="Flights" value={flightNumbers(result)} />
-                <Row label="Payment reference (Adyen)" value={result.paymentReference} />
-                <Row label="Total paid" value={formatMoney(result.fareTotal + insurancePaid, market)} />
+                <DetailRow label="Booking reference" value={result.bookingReference} />
+                <DetailRow label="Flights" value={flightNumbers(result)} />
+                <DetailRow label="Payment reference (Adyen)" value={result.paymentReference} />
+                <DetailRow label="Total paid" value={formatMoney(result.fareTotal + insurancePaid, market)} />
               </Card>
               <ProtectionResult result={result} />
               {result.demoNote ? <DemoNote note={result.demoNote} /> : null}
@@ -128,10 +65,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg, paddingBottom: 48 },
   column: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: spacing.lg },
-  success: { borderColor: colors.success, backgroundColor: colors.successBg },
-  warning: { borderColor: colors.warning, backgroundColor: colors.warningBg },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  value: { fontSize: 14, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.text },
-  muted: { fontSize: 14, color: colors.textMuted },
 });

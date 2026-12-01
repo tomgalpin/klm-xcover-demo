@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Badge } from '@/components/ui';
+import { Badge } from '@/components/ui/badge';
 import { colors, maxContentWidth, spacing } from '@/constants/theme';
 
 export function CheckoutHeader({ mode }: { mode: 'live' | 'mock' | null }) {

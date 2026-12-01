@@ -1,6 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Card, ExternalLink } from '@/components/ui';
+import { Radio } from '@/components/checkout/radio';
+import { Card } from '@/components/ui/card';
+import { ExternalLink } from '@/components/ui/external-link';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { Market } from '@/lib/booking/itinerary';
 import { contentList, stripHtml } from '@/lib/format';
@@ -14,12 +16,6 @@ export type OfferState =
 
 /** `null` = no choice yet, `'declined'` = opted out, otherwise the selected quote id. */
 export type Selection = string | 'declined' | null;
-
-export { contentFor };
-
-function Radio({ selected }: { selected: boolean }) {
-  return <View style={[styles.radio, selected && styles.radioSelected]}>{selected && <View style={styles.radioDot} />}</View>;
-}
 
 export function ProtectionOffer({
   state,
@@ -144,17 +140,6 @@ const styles = StyleSheet.create({
   benefit: { fontSize: 14, color: colors.text, paddingLeft: 28 },
   exclusions: { fontSize: 12, color: colors.textMuted, paddingLeft: 28 },
   link: { fontSize: 13, paddingLeft: 28 },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioSelected: { borderColor: colors.brand },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
   required: { fontSize: 13, color: colors.danger, fontWeight: '600' },
   warning: { fontSize: 13, color: colors.warning, fontWeight: '600' },
   credibility: { fontSize: 13, color: colors.success, fontWeight: '600' },
