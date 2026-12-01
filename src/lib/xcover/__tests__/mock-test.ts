@@ -34,6 +34,7 @@ describe('mockCreateOffer', () => {
     const exchange = await mockCreateOffer(buildCreateOfferRequest(itineraryFor('ABC234', 'LIS'), MARKETS.NL));
     expect(exchange.ok).toBe(false);
     expect(exchange.response?.status).toBe(422);
+    expect(exchange.request.url).toContain('/partners/MOCK/offers/?include_content=true');
     expect(JSON.stringify(exchange.response?.body)).toContain('Policy does not cover seniors.');
     expect(JSON.stringify(exchange.response?.body)).toContain('Policy must include at least one insured adult');
   });
@@ -68,7 +69,9 @@ describe('mockCreateOffer', () => {
     const body = buildCreateOfferRequest(SAMPLE_ITINERARY, MARKETS.NL);
     const exchange = await mockCreateOffer(body);
     expect(exchange).toMatchObject({ source: 'mock', ok: true, attempts: 1, label: 'Create offer' });
-    expect(exchange.request.url).toBe('https://api.xcover.com/x/partners/MOCK/offers/');
+    expect(exchange.request.url).toBe(
+      'https://api.xcover.com/x/partners/MOCK/offers/?include_content=true&extra_fields=benefits,tax',
+    );
     expect(exchange.request.headers.note).toMatch(/no request was sent/);
     expect(exchange.request.body).toBe(body);
     expect(exchange.latencyMs).toBeGreaterThanOrEqual(100);
@@ -102,5 +105,6 @@ describe('mockOptOut', () => {
     expect(exchange).toMatchObject({ ok: true, source: 'mock', label: 'Opt out' });
     expect(exchange.response).toEqual({ status: 204, body: null });
     expect(exchange.request.body).toBeUndefined();
+    expect(exchange.request.url).toBe(`https://api.xcover.com/x/partners/MOCK/offers/${UUID_A}/opt_out/`);
   });
 });

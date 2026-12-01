@@ -4,6 +4,7 @@
  * labels them and they're never presented as live.
  */
 
+import { XCOVER_ENDPOINTS } from './endpoints.ts';
 import type {
   ApiExchange,
   BookingResponse,
@@ -12,7 +13,9 @@ import type {
   OfferResponse,
 } from './types.ts';
 
-const MOCK_BASE_URL = 'https://api.xcover.com/x/partners/MOCK';
+// Same paths as live mode (endpoints.ts), with a placeholder partner code.
+const MOCK_BASE_URL = 'https://api.xcover.com/x';
+const MOCK_PARTNER = 'MOCK';
 const MOCK_HEADERS = { note: 'Mock mode: no request was sent (no sandbox credentials configured)' };
 
 // Illustrative premiums as a share of the trip cost. Not real XCover pricing.
@@ -77,7 +80,7 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
   ];
   if (rejections.length) {
     const error = { type: 'validation_error', code: 'offer_quote_generation_failed', errors: [{ code: 'offer_quote_pricing_error', details: rejections }] };
-    return exchange('Create offer', 'POST', '/offers/', body, 422, error as unknown as OfferResponse, Date.now() - started);
+    return exchange('Create offer', 'POST', XCOVER_ENDPOINTS.createOffer(MOCK_PARTNER), body, 422, error as unknown as OfferResponse, Date.now() - started);
   }
   const cost = trip?.total_cost ?? 0;
   const prices = { comprehensive: round2(cost * RATES.comprehensive), cancellation: round2(cost * RATES.cancellation) };
@@ -137,7 +140,7 @@ export async function mockCreateOffer(body: CreateOfferRequest): Promise<ApiExch
     errors: {},
   };
 
-  return exchange('Create offer', 'POST', '/offers/', body, 200, offer, Date.now() - started);
+  return exchange('Create offer', 'POST', XCOVER_ENDPOINTS.createOffer(MOCK_PARTNER), body, 200, offer, Date.now() - started);
 }
 
 /** Returns a mock confirmed booking. */
@@ -159,12 +162,12 @@ export async function mockConfirmOffer(
     coi: { url: 'https://www.xcover.com/en/coi/mock' },
     fnol_link: 'https://www.xcover.com/en/account/claims/fnol?bookingID=mock',
   };
-  return exchange('Confirm offer', 'POST', `/offers/${offerId}/confirm/`, body, 200, booking, Date.now() - started);
+  return exchange('Confirm offer', 'POST', XCOVER_ENDPOINTS.confirmOffer(MOCK_PARTNER, offerId), body, 200, booking, Date.now() - started);
 }
 
 /** Returns a mock opt-out (204). */
 export async function mockOptOut(offerId: string): Promise<ApiExchange<null>> {
   const started = Date.now();
   await delay(80 + Math.random() * 60);
-  return exchange('Opt out', 'POST', `/offers/${offerId}/opt_out/`, undefined, 204, null, Date.now() - started);
+  return exchange('Opt out', 'POST', XCOVER_ENDPOINTS.optOut(MOCK_PARTNER, offerId), undefined, 204, null, Date.now() - started);
 }

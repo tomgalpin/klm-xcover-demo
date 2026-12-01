@@ -166,8 +166,8 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │           │     │     └── offer-NL.json
 │           │     ├── client.ts              => API client: timeouts, retries, idempotency, redaction; never throws
 │           │     ├── config.ts              => reads XCOVER_* env vars; null means mock mode
-│           │     ├── endpoints.ts           => XCover API paths (partner code and offer id URL-encoded)
-│           │     ├── mock.ts                => mock responses when there are no credentials
+│           │     ├── endpoints.ts           => XCover API paths, shared by live and mock (ids URL-encoded)
+│           │     ├── mock.ts                => mock responses when there are no credentials (same paths as live)
 │           │     ├── offer.ts               => reads an offer: content per product, formatted price
 │           │     ├── service.ts             => offer / confirm / opt-out, live or mock, with demo faults
 │           │     ├── sign.ts                => request signing (HMAC-SHA512 over the Date header)
