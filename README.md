@@ -17,6 +17,7 @@ Beyond the brief:
 - **Insurance never blocks the ticket sale.** If XCover is slow or down, the offer is hidden and the flights can still be paid for. Use the **Demo controls** to simulate a timeout, an outage, or a failed confirm.
 - **Safe retries.** Confirm uses an idempotency key, so a retry or double-tap can never create a second policy.
 - **Data minimisation.** No personal data is sent to XCover until the traveller opts in.
+- **Click to claim.** The confirmation links straight into XCover's claims form for that policy, using the `fnol_link` from XCover's confirm response.
 
 
 ## Screenshots
@@ -91,7 +92,7 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 
    Live prices can move slightly between calls.
 4. Choose **Travel Comprehensive**: the total updates. Or choose **Travel without protection** to see XCover's decline warning.
-5. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`) and links to the policy wording and certificate.
+5. **Pay** (simulated Adyen payment) → the policy is confirmed → the **confirmation** screen shows the policy reference (`XXXXX-XXXXX-INS`), links to the policy wording and certificate, and **Make a claim →**, which opens XCover's claims form for that policy.
 6. Open the **API inspector** to see each call's URL, headers (signature hidden), request, response and latency.
 7. In **Demo controls**, choose *Offer times out*, *Offer API down* or *Confirm fails* to see the fallbacks. After Pay, a dashed **Demo note** on the confirmation explains how the app handled the error (built from the real response: status, attempts, outcome). Travellers never see it.
 
@@ -225,6 +226,6 @@ npm run smoke -- NL      # or GB
 - **Payments are simulated.** A real build would authorise with Adyen, confirm the policy, then capture. When confirm fails, the prototype doesn't model voiding the insurance part of the payment.
 - **Pending policies aren't reconciled.** A real build would check them afterwards (by the idempotency key or XCover's booking webhooks) and email the traveller.
 - **Sandbox content:** the NL market requests Dutch (`nl`), but the sandbox returns English. The disclaimer also asks Dutch travellers to confirm UK residency. Both come from the sandbox's content configuration.
-- **Not built yet:** syncing cancellations and changes from the PSS (XCover supports cancel/modify with a refund preview) and claim-status webhooks (XClaim).
+- **Not built yet:** syncing cancellations and changes from the PSS (XCover supports cancel/modify with a refund preview) and claim-status webhooks (XClaim). Starting a claim is covered by the **Make a claim** link.
 - **Production native builds** need the hosted server address set as expo-router's `origin`. Development works without it.
 - **Sandbox rate limit:** test keys allow 2 requests per second. The checkout waits 250ms after a market change and cancels superseded requests, so rapid switching sends one request.

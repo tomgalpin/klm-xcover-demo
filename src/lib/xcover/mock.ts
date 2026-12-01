@@ -157,6 +157,7 @@ export async function mockConfirmOffer(
     total_price_formatted: formatMoney(totalPrice, currency),
     pds_url: 'https://www.xcover.com/en/pds/mock',
     coi: { url: 'https://www.xcover.com/en/coi/mock' },
+    fnol_link: 'https://www.xcover.com/en/account/claims/fnol?bookingID=mock',
   };
   return exchange('Confirm offer', 'POST', `/offers/${offerId}/confirm/`, body, 200, booking, Date.now() - started);
 }

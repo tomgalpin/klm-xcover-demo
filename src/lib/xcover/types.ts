@@ -130,6 +130,8 @@ export type BookingResponse = {
   total_price_formatted?: string;
   pds_url?: string;
   coi?: { url?: string };
+  /** Deep link into XCover's claims form for this policy ("first notice of loss"). */
+  fnol_link?: string;
 };
 
 /** One request/response exchange, as shown in the API inspector. Never contains secrets. */

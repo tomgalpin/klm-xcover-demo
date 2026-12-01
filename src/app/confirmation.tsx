@@ -43,6 +43,12 @@ function ProtectionResult({ result }: { result: CheckoutResult }) {
               Certificate of insurance
             </Text>
           ) : null}
+          {booking.fnol_link ? (
+            // XCover's claims deep link: the traveller starts a claim already identified.
+            <Text style={styles.link} onPress={() => Linking.openURL(booking.fnol_link!)}>
+              Make a claim →
+            </Text>
+          ) : null}
         </Card>
       );
     }

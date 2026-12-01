@@ -82,6 +82,7 @@ describe('mockConfirmOffer', () => {
     expect(eur).toMatchObject({ status: 'CONFIRMED', currency: 'EUR', total_price: 64.9 });
     expect(eur.total_price_formatted).toBe('€ 64,90');
     expect(eur.coi?.url).toBeTruthy();
+    expect(eur.fnol_link).toMatch(/claims\/fnol/);
 
     const gbp = (await mockConfirmOffer(UUID_A, confirmBody, 'GBP', 56.4)).response!.body;
     expect(gbp.total_price_formatted).toBe('£56.40');

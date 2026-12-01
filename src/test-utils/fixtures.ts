@@ -48,6 +48,7 @@ export function booking(overrides: Partial<BookingResponse> = {}): BookingRespon
     total_price_formatted: '€162.22',
     pds_url: 'https://xcover-staging.com/nl/pds/WFW2V-82ZZK-INS',
     coi: { url: 'https://xcover-staging.com/coi/WFW2V-82ZZK-INS' },
+    fnol_link: 'https://xcover-staging.com/nl/account/claims/fnol?bookingID=WFW2V-82ZZK-INS&security_token=test',
     ...overrides,
   };
 }
