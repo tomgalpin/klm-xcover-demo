@@ -1,5 +1,16 @@
 import type { XCoverConfig } from './types.ts';
 
+/** The env vars XCover uses (values are never reported). */
+export const CONFIG_VARS = ['XCOVER_API_KEY', 'XCOVER_API_SECRET', 'XCOVER_PARTNER_CODE', 'XCOVER_BASE_URL', 'XCOVER_SCHEMA'];
+
+/** Live or mock mode, and which XCover env vars are set (true/false only, never values). */
+export function configStatus(env: Record<string, string | undefined> = process.env) {
+  return {
+    mode: readConfig(env) ? ('live' as const) : ('mock' as const),
+    configured: Object.fromEntries(CONFIG_VARS.map((name) => [name, Boolean(env[name])])),
+  };
+}
+
 /**
  * Reads XCover credentials from server-side env vars (`XCOVER_*`, never `EXPO_PUBLIC_*`).
  * Returns `null` if any are missing, which puts the app in labelled mock mode.

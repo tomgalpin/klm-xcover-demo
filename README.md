@@ -142,7 +142,8 @@ Android (`npm run android`, needs an Android emulator) uses the same code but **
 │     │     │     ├── segment-row.tsx        => one flight: date, flight number, local times
 │     │     │     ├── trip-summary.tsx       => flights, local times, passengers
 │     │     │     └── trip-switcher.tsx      => sample booking picker (5 trips)
-│     │     ├── /confirmation                => confirmation building blocks
+│     │     ├── /confirmation                => the confirmation screen
+│     │     │     ├── confirmation-view.tsx  => booking, insurance outcome, demo note, API inspector
 │     │     │     ├── detail-row.tsx         => label and bold value row
 │     │     │     └── protection-result.tsx  => protected / pending / failed / declined card
 │     │     ├── /inspector                   => the API inspector
@@ -197,13 +198,13 @@ Tests live in `__tests__/` folders next to the code they test.
 ## Testing
 
 ```bash
-npm test                 # 366 tests, about 10 seconds
+npm test                 # 381 tests, about 10 seconds
 npm run test:coverage    # with a coverage report
 npm run typecheck        # TypeScript
 npm run lint             # ESLint
 ```
 
-**366 tests in 40 suites. Coverage: 100% of statements, branches, functions and lines.**
+**381 tests in 42 suites. Coverage: 100% of statements, branches, functions and lines.**
 
 | Layer | Tested |
 |---|---|

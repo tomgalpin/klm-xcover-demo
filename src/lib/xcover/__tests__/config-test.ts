@@ -1,4 +1,4 @@
-import { readConfig } from '../config';
+import { configStatus, readConfig } from '../config';
 
 const complete = { XCOVER_API_KEY: 'k', XCOVER_API_SECRET: 's', XCOVER_PARTNER_CODE: 'P' };
 
@@ -48,5 +48,26 @@ describe('readConfig', () => {
     } finally {
       process.env = saved;
     }
+  });
+});
+
+describe('configStatus', () => {
+  test('reports mock mode and which variables are set, as booleans only', () => {
+    expect(configStatus({ XCOVER_API_KEY: 'k', XCOVER_SCHEMA: 'travel-cse-interview' })).toEqual({
+      mode: 'mock',
+      configured: {
+        XCOVER_API_KEY: true,
+        XCOVER_API_SECRET: false,
+        XCOVER_PARTNER_CODE: false,
+        XCOVER_BASE_URL: false,
+        XCOVER_SCHEMA: true,
+      },
+    });
+  });
+
+  test('reports live mode when the credentials are complete, without leaking values', () => {
+    const status = configStatus({ ...complete, XCOVER_API_SECRET: 'super-secret' });
+    expect(status.mode).toBe('live');
+    expect(JSON.stringify(status)).not.toContain('super-secret');
   });
 });

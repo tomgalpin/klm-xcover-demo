@@ -250,6 +250,11 @@ describe('when no offer is available, checkout continues without insurance', () 
       'Offer hidden (no response). The traveller can still pay for their flights.',
     ],
     [
+      'XCover answers 200 with an empty body',
+      exchange({ ok: true, response: { status: 200, body: null } }),
+      'Offer hidden (XCover returned an empty or invalid offer). The traveller can still pay for their flights.',
+    ],
+    [
       'the offer has no products',
       exchange({ response: { status: 200, body: { ...liveOffer('NL'), products: [] } } }),
       'Offer hidden (no products for this trip). The traveller can still pay for their flights.',

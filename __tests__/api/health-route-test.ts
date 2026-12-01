@@ -1,6 +1,6 @@
 import { GET } from '@/app/api/health+api';
 
-const VARS = ['XCOVER_API_KEY', 'XCOVER_API_SECRET', 'XCOVER_PARTNER_CODE', 'XCOVER_BASE_URL'];
+const VARS = ['XCOVER_API_KEY', 'XCOVER_API_SECRET', 'XCOVER_PARTNER_CODE', 'XCOVER_BASE_URL', 'XCOVER_SCHEMA'];
 
 afterEach(() => {
   for (const name of VARS) delete process.env[name];
@@ -17,6 +17,7 @@ describe('GET /api/health', () => {
         XCOVER_API_SECRET: false,
         XCOVER_PARTNER_CODE: false,
         XCOVER_BASE_URL: false,
+        XCOVER_SCHEMA: false,
       },
     });
   });

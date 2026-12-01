@@ -258,7 +258,8 @@ export function CheckoutView({ bookingReference }: { bookingReference: string })
 function describeFailure(exchange: ApiExchange<OfferResponse>, currency: string): string {
   if (!exchange.response) return exchange.error ?? 'no response';
   if (!exchange.ok) return `XCover returned HTTP ${exchange.response.status}`;
-  const offer = exchange.response.body;
+  const offer = exchange.response.body as OfferResponse | null;
+  if (!offer || typeof offer !== 'object') return 'XCover returned an empty or invalid offer';
   if (offer.currency !== currency) return `offer is in ${offer.currency}, expected ${currency}`;
   return 'no products for this trip';
 }

@@ -92,6 +92,10 @@ export function ProtectionOffer({
               // ExternalLink stops the press reaching the card, so it doesn't also select the product.
               <ExternalLink url={product.details.pds_url} label="Policy wording (PDS)" style={styles.link} />
             ) : null}
+            {productContent?.disclaimer ? (
+              // The product's own consent and regulatory text (e.g. underwriter, FCA statement).
+              <Text style={styles.productDisclaimer}>{stripHtml(productContent.disclaimer)}</Text>
+            ) : null}
           </Pressable>
         );
       })}
@@ -144,4 +148,5 @@ const styles = StyleSheet.create({
   warning: { fontSize: 13, color: colors.warning, fontWeight: '600' },
   credibility: { fontSize: 13, color: colors.success, fontWeight: '600' },
   disclaimer: { fontSize: 11, color: colors.textMuted },
+  productDisclaimer: { fontSize: 11, color: colors.textMuted, paddingLeft: 28 },
 });

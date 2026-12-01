@@ -71,6 +71,12 @@ describe('ProtectionOffer: live content from XCover', () => {
     expect(screen.queryByText(/<p|data-block-key/)).toBeNull();
   });
 
+  test('shows the product\'s own consent and regulatory text from XCover', async () => {
+    await renderOffer();
+    expect(screen.getByText(/^By adding protection you confirm you have read and agree to the Policy Terms/)).toBeOnTheScreen();
+    expect(screen.getByText(/authorised and regulated by FCA/)).toBeOnTheScreen();
+  });
+
   test('falls back to defaults when the offer has no content', async () => {
     const bare: OfferResponse = { ...liveOffer('NL'), content: undefined };
     await renderOffer({ state: { status: 'ready', offer: bare } });

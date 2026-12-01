@@ -1,6 +1,6 @@
 import { exchange, UUID_A, UUID_B, UUID_C } from '@/test-utils/fixtures';
 
-import { confirmProtection, declineProtection, fetchOffer } from '../api';
+import { API_TIMEOUTS, confirmProtection, declineProtection, fetchOffer } from '../api';
 
 function stubFetch(status: number, body: unknown) {
   return jest
@@ -56,11 +56,73 @@ test('a non-JSON error page gives a clear message, not a JSON parse error', asyn
   );
 });
 
-test('passes the abort signal to fetch, so a superseded offer request is cancelled', async () => {
-  const spy = stubFetch(200, { exchange: exchange() });
-  const controller = new AbortController();
-  await fetchOffer({ marketId: 'NL', tripId: 'NYC', bookingReference: 'ABC234' }, controller.signal);
-  expect((spy.mock.calls[0][1] as RequestInit).signal).toBe(controller.signal);
+/** A fetch that only settles when its signal aborts (a hung server). Like real fetch, an already-aborted signal rejects at once. */
+function hangingFetch() {
+  return jest.spyOn(globalThis, 'fetch').mockImplementation(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        if (init?.signal?.aborted) return reject(init.signal.reason);
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+  );
+}
+
+describe('cancelling and timeouts (our own server must never block checkout)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  test('the caller can cancel a superseded offer request', async () => {
+    hangingFetch();
+    const controller = new AbortController();
+    const pending = fetchOffer({ marketId: 'NL', tripId: 'NYC', bookingReference: 'ABC234' }, controller.signal);
+    controller.abort(new Error('superseded'));
+    await expect(pending).rejects.toThrow('superseded');
+  });
+
+  test('an already-cancelled signal cancels at once', async () => {
+    hangingFetch();
+    const controller = new AbortController();
+    controller.abort(new Error('gone'));
+    await expect(fetchOffer({ marketId: 'NL', tripId: 'NYC', bookingReference: 'ABC234' }, controller.signal)).rejects.toThrow(
+      'gone',
+    );
+  });
+
+  test.each([
+    ['the offer', () => fetchOffer({ marketId: 'NL', tripId: 'NYC', bookingReference: 'ABC234' }), '/api/offer', API_TIMEOUTS.offer],
+    ['opt-out', () => declineProtection(UUID_A), '/api/opt-out', API_TIMEOUTS.optOut],
+    [
+      'confirm',
+      () =>
+        confirmProtection({
+          marketId: 'NL',
+          tripId: 'NYC',
+          bookingReference: 'ABC234',
+          offerId: UUID_A,
+          quoteIds: [UUID_B],
+          idempotencyKey: UUID_C,
+          paymentReference: 'PSP123',
+          totalPrice: 1,
+        }),
+      '/api/confirm',
+      API_TIMEOUTS.confirm,
+    ],
+  ] as const)('a hung server: %s request times out', async (_label, call, path, timeoutMs) => {
+    jest.useFakeTimers();
+    hangingFetch();
+    const pending = call();
+    jest.advanceTimersByTime(timeoutMs - 1);
+    let settled = false;
+    pending.catch(() => {}).finally(() => (settled = true));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    jest.advanceTimersByTime(1);
+    await expect(pending).rejects.toThrow(`Request to ${path} timed out after ${timeoutMs}ms`);
+  });
+
+  test('timeouts: 3s for the offer, enough for the server\'s retries on confirm', () => {
+    expect(API_TIMEOUTS.offer).toBe(3_000);
+    expect(API_TIMEOUTS.confirm).toBeGreaterThan(3 * 5_000);
+  });
 });
 
 describe('confirmProtection', () => {
